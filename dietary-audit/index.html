@@ -562,7 +562,8 @@ function photoStrip(k,editable){
   });
   for(var n=0;n<(uploading[k]||0);n++)h+='<div class="ph busy">Uploading…</div>';
   if(editable&&list.length+(uploading[k]||0)<MAX_PHOTOS)
-    h+='<label class="addph" style="margin:0;text-transform:none;letter-spacing:0"><b>📷</b>Add photo<input type="file" accept="image/*" capture="environment" style="display:none" onchange="addPhoto(\''+k+'\',this)"></label>';
+    h+='<label class="addph" style="margin:0;text-transform:none;letter-spacing:0"><b>📷</b>Take photo<input type="file" accept="image/*" capture="environment" style="display:none" onchange="addPhoto(\''+k+'\',this)"></label>'+
+      '<label class="addph" style="margin:0;text-transform:none;letter-spacing:0"><b>🖼️</b>Upload<input type="file" accept="image/*" multiple style="display:none" onchange="addPhoto(\''+k+'\',this)"></label>';
   h+='</div>';
   if(editable)h+='<div class="hint">Kitchen and equipment only — no residents or faces. Up to '+MAX_PHOTOS+'.</div>';
   var missing=list.filter(function(p){return !urlCache[p]});
@@ -586,7 +587,13 @@ function shrink(file){
   });
 }
 async function addPhoto(k,input){
-  var f=input.files&&input.files[0];input.value='';if(!f)return;
+  // Camera gives one file; the Upload picker (phone library / files) can give several.
+  var room=MAX_PHOTOS-((cur.photos&&cur.photos[k])||[]).length-(uploading[k]||0);
+  var files=Array.prototype.slice.call(input.files||[]);input.value='';if(!files.length)return;
+  if(files.length>room){toast('Only '+room+' more photo'+(room===1?'':'s')+' allowed — added the first '+room);files=files.slice(0,Math.max(room,0))}
+  await Promise.all(files.map(function(f){return addOnePhoto(k,f)}));
+}
+async function addOnePhoto(k,f){
   uploading[k]=(uploading[k]||0)+1;rerenderItem(k);
   try{
     var blob=await shrink(f);
