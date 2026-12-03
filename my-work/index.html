@@ -790,11 +790,12 @@ function renderItem(){
       (it.resident_ref?'<b>Resident</b><span>'+esc(it.resident_ref)+'</span>':'')+
       (it.list_id&&listById(it.list_id)?'<b>List</b><span style="color:var(--primary-light);font-weight:700;cursor:pointer" onclick="openList(\''+it.list_id+'\')">'+esc(listById(it.list_id).title)+' ›</span>':'')+
       '<b>From</b><span>'+esc(SOURCE[it.source_type]||'Added by '+(it.created_by?firstName(it.created_by):'—'))+(it.created_at?' · '+md(it.created_at):'')+'</span>'+
-      (it.origin_url?'<b>Link</b><span><a href="'+esc(it.origin_url)+'" style="color:var(--primary-light);font-weight:700">Open source ›</a></span>':'')+
+      (it.origin_url&&!isGriev(it)?'<b>Link</b><span><a href="'+esc(it.origin_url)+'" style="color:var(--primary-light);font-weight:700">Open source ›</a></span>':'')+
     '</div>'+
     (it.description?'<div class="note">'+esc(it.description)+'</div>':'')+
     (it.resolution_notes?'<div class="note" style="background:var(--success-bg);border-color:#c4e6d3">'+esc(it.resolution_notes)+'</div>':'')+
     '</div>';
+  if(isGriev(it)&&canSeeGriev())h+='<div class="card" id="gvDetail">'+gvDetailHtml(S.gvCache[it.id])+'</div>';
   if(open){
     h+='<div class="card"><label>Note (optional)</label><textarea id="itNote" placeholder="What happened, what is next…"></textarea>'+
       '<div class="acts"><button class="btn btn-primary btn-sm" onclick="itComplete()">✓ Mark done</button><button class="btn btn-quiet btn-sm" onclick="itAddNote()">Add note only</button></div></div>';
@@ -806,6 +807,32 @@ function renderItem(){
   }
   app().innerHTML=h;
   if(open&&!it.owner_key)document.getElementById('itOwner').value='dept:'+it.department;
+  if(isGriev(it)&&canSeeGriev()&&!S.gvCache[it.id])loadGvDetail(it.id);
+}
+// Full grievance (who raised it, resident, the concern itself) is fetched on open, never stored on the work item.
+// Server allows Social Services and the Administrator only (work_grievance_detail).
+S.gvCache={};
+function canSeeGriev(){return S.me&&(S.me.department==='Social Services'||isAdmin())}
+function loadGvDetail(id){
+  rpc('work_grievance_detail',{p_pin:S.pin,p_actor:S.me.owner_key,p_item:id}).then(function(d){S.gvCache[id]=d;paintGv(id)})
+    .catch(function(e){S.gvCache[id]={_err:e.message==='not_allowed'?'Only Social Services and the Administrator can see grievance details.':'Could not load the grievance ('+e.message+').'};paintGv(id)});
+}
+function paintGv(id){var el=document.getElementById('gvDetail');if(el&&S.item&&S.item.id===id)el.innerHTML=gvDetailHtml(S.gvCache[id])}
+function gvDetailHtml(g){
+  var hd='<div style="font-weight:800;margin-bottom:2px">Grievance details</div>';
+  if(!g)return hd+'<div class="m" style="color:var(--text-light)">Loading…</div>';
+  if(g._err)return hd+'<div class="m" style="color:var(--danger)">'+esc(g._err)+'</div>';
+  var CAT={grievance:'Grievance',complaint:'Complaint / concern',theft:'Theft',loss:'Lost item',referral:'Referral'};
+  var row=function(k,v){return v?'<b>'+k+'</b><span>'+esc(v)+'</span>':''};
+  return hd+(g.urgent?'<div class="pill p-red" style="margin:4px 0">Urgent</div>':'')+
+    '<div class="kv">'+row('Type',CAT[g.category]||g.category)+row('Received',g.date_received?md(g.date_received)+'/'+String(g.date_received).slice(0,4):'')+
+      row('Room',g.room)+row('Resident',g.resident_name)+row('Raised by',g.raised_by)+row('About',g.about_dept)+
+      row('Logged by',g.reporter_name?(g.reporter_name+(g.reporter_dept?' ('+g.reporter_dept+')':'')):'')+
+      row('Resolved',g.resolution_date?md(g.resolution_date):'')+row('Parties notified',g.date_parties_notified?md(g.date_parties_notified):'')+
+      row('Admin review',g.admin_review_date?md(g.admin_review_date):'')+'</div>'+
+    (g.description?'<label style="margin-top:10px">The concern</label><div class="note">'+esc(g.description)+'</div>':'')+
+    (g.summary&&g.summary!==g.description?'<label style="margin-top:10px">Standup summary</label><div class="note">'+esc(g.summary)+'</div>':'')+
+    (g.resolution_description?'<label style="margin-top:10px">Resolution</label><div class="note" style="background:var(--success-bg);border-color:#c4e6d3">'+esc(g.resolution_description)+'</div>':'');
 }
 function itComplete(){
   // A new owner picked but not saved means "hand this off", not "done" — never drop it silently.
