@@ -546,7 +546,19 @@ function resFiltered(){
 }
 function drawResGrid(){
   if(resMode()==='board')return drawBedBoard();
-  var l=resFiltered();document.getElementById('resGrid').innerHTML=l.length?l.map(resRow).join(''):'<div class="empty">No residents match.</div>'}
+  var l=resFiltered(),el=document.getElementById('resGrid');
+  if(!l.length){el.innerHTML='<div class="empty">No residents match.</div>';return}
+  // List view grouped by the same wings as the bed board (Stephen 12/3/26); order inside a wing stays as sorted.
+  var groups=BB_HALLS.map(function(hl){return {name:hl[0],sub:hl[1],rows:[]}}),other={name:'Other rooms',sub:'',rows:[]};
+  l.forEach(function(r){var w=resWing(r);(w>=0?groups[w]:other).rows.push(r)});
+  el.innerHTML=groups.concat([other]).filter(function(g){return g.rows.length}).map(function(g){
+    return '<div class="h2" style="margin-top:12px">'+esc(g.name)+(g.sub?' <span style="font-weight:600;text-transform:none;letter-spacing:0">'+esc(g.sub)+'</span>':'')+'<span class="n">'+g.rows.length+'</span></div><div class="rgrid">'+g.rows.map(resRow).join('')+'</div>'}).join('')}
+function resWing(r){
+  var b=String(r.room_bed||'').toUpperCase().replace(/\s+/g,'');
+  for(var i=0;i<BB_HALLS.length;i++)if(BB_HALLS[i][2].some(function(rm){return bbRoomBeds(rm).indexOf(b)>=0}))return i;
+  var rmNo=(b.match(/^\d+P?/)||[''])[0];
+  for(i=0;i<BB_HALLS.length;i++)if(BB_HALLS[i][2].some(function(rm){return rm[0]===rmNo}))return i;
+  return -1}
 function setResFilter(f){S.resFilter=(S.resFilter===f&&f!=='all')?'all':f;route()}
 
 // ---------- Bed board (11/19/26) ----------
@@ -639,7 +651,7 @@ function renderResidents(){
   h+='<div class="tiles">'+tile('all',all.length,'In building','blue')+tile('S',nS,'Skilled','blue')+tile('L',nL,'Long-term','blue')+tile('attn',nA,'Need attention',nA?'red':'')+tile('soon',nD,'Leaving ≤ 7 days',nD?'amber':'')+(board?tile('empty',nE,'Empty beds',''):'')+'</div>';
   h+='<div class="chips"><input id="resQ" placeholder="Find a room or code" value="'+esc(S.resQ)+'" oninput="S.resQ=this.value;drawResGrid()" autocomplete="off">'+
      (S.resFilter!=='all'?'<button class="chip on" onclick="setResFilter(\'all\')">Show all ✕</button>':'')+'</div>';
-  h+='<div class="'+(board?'':'rgrid')+'" id="resGrid"></div>';
+  h+='<div id="resGrid"></div>';
   if(d.recent_dc.length){
     h+='<div class="h2">Left in the last 7 days<span class="n">'+d.recent_dc.length+'</span><span class="tog" onclick="S.showLeft=!S.showLeft;route()">'+(S.showLeft?'Hide':'Show')+'</span></div>';
     if(S.showLeft)h+='<div class="rgrid">'+d.recent_dc.map(resRow).join('')+'</div>';
