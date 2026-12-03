@@ -378,7 +378,7 @@
     "app": "Dashboards",
     "url": "`/dashboards/`",
     "audience": "Leadership (behind the hub's leadership PIN). Jobflo links need a Jobflo sign-in; Standup Screen and Staff Reliability check the leadership PIN",
-    "data": "— (static links: Standup Screen, Staff Reliability, and Jobflo pages Daily Census, Daily Labor, Nursing Hours PPD, Weekly Ops Report, OT/Registry & Nursing Cost)",
+    "data": "— (static links: Standup Screen, Staff Reliability, Dietary In-Service Completion, and Jobflo pages Daily Census, Daily Labor, Nursing Hours PPD, Weekly Ops Report, OT/Registry & Nursing Cost)",
     "status": "Live — added 11/20/26"
    },
    "tile": {
