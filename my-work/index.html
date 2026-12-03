@@ -551,14 +551,11 @@ function setResFilter(f){S.resFilter=(S.resFilter===f&&f!=='all')?'all':f;route(
 
 // ---------- Bed board (11/19/26) ----------
 // TeleTracking-style view of the same caseload: every bed by hall and room. Bed list = the 57 licensed beds as they show on
-// the census board; hall grouping from the facility README (Rooms 1–5 south, 6–7 center, 8–10 north-center, 11–12 west,
-// 14–16 southwest). Private rooms 1P–4P are placed with the south wing and Room 18 on its own [VERIFY with Stephen].
-var BB_HALLS=[['South wing','Rooms 1–5',[['1P',['1P']],['2P',['2P']],['3P',['3P']],['4P',['4P']],['5','ABCD']]],
-  ['Center · by the Nurse Station','Rooms 6–7',[['6','ABC'],['7','ABC']]],
-  ['North-center wing','Rooms 8–10',[['8','ABC'],['9','ABC'],['10','ABC']]],
-  ['West wing','Rooms 11–12',[['11','ABCDEFGH'],['12','ABCDEFGH']]],
-  ['Southwest wing','Rooms 14–16',[['14','ABCDEFGH'],['15','ABCD'],['16','ABCD']]],
-  ['Room 18','',[['18','AB']]]];
+// the census board. Wings per Stephen 11/20/26: East = Rooms 1–7 (incl. private 1P–4P), North = Rooms 8–10 and 18,
+// West = everything else (11, 12, 14, 15, 16).
+var BB_HALLS=[['East wing','Rooms 1–7',[['1P',['1P']],['2P',['2P']],['3P',['3P']],['4P',['4P']],['5','ABCD'],['6','ABC'],['7','ABC']]],
+  ['North wing','Rooms 8–10 · 18',[['8','ABC'],['9','ABC'],['10','ABC'],['18','AB']]],
+  ['West wing','Rooms 11–16',[['11','ABCDEFGH'],['12','ABCDEFGH'],['14','ABCDEFGH'],['15','ABCD'],['16','ABCD']]]];
 function bbRoomBeds(rm){return Array.isArray(rm[1])?rm[1]:rm[1].split('').map(function(b){return rm[0]+b})}
 function bbAllBeds(){var o=[];BB_HALLS.forEach(function(h){h[2].forEach(function(rm){o=o.concat(bbRoomBeds(rm))})});return o}
 function resMode(){return ls('mw_resmode')==='list'?'list':'board'}
