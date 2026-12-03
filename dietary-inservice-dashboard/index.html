@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Dietary In-Service Completion</title>
+<script src="../ms-identity.js?v=2"></script>
+<style>
+:root{--primary:#1a3c5e;--primary-light:#2980b9;--success:#27ae60;--danger:#e74c3c;--warn:#f39c12;--bg:#f0f2f5;--card:#fff;--text:#2c3e50;--text-light:#7f8c8d;--border:#dce1e6;--radius:12px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:var(--bg);color:var(--text);min-height:100vh;-webkit-font-smoothing:antialiased;padding-bottom:80px}
+.header{background:linear-gradient(135deg,#0d2137,var(--primary));color:#fff;padding:14px 18px;position:sticky;top:0;z-index:100;box-shadow:0 2px 12px rgba(0,0,0,.25);display:flex;justify-content:space-between;align-items:center;gap:10px}
+.header h1{font-size:17px;font-weight:800;letter-spacing:.3px}
+.header .sub{font-size:11px;opacity:.75;margin-top:2px}
+.who{font-size:12px;background:rgba(255,255,255,.15);padding:5px 10px;border-radius:16px;cursor:pointer;white-space:nowrap;border:none;color:#fff;font-family:inherit}
+.page{max-width:680px;margin:0 auto;padding:16px}
+.seg{display:flex;gap:6px;margin-bottom:10px;overflow-x:auto;-webkit-overflow-scrolling:touch}
+.seg button{flex:1;min-width:max-content;padding:10px 10px;border-radius:10px;border:1.5px solid var(--border);background:#fff;font-size:13.5px;font-weight:700;color:var(--text-light);cursor:pointer;font-family:inherit;white-space:nowrap}
+.seg button.on{border-color:var(--primary);background:#eaf2f8;color:var(--primary)}
+.tabs{display:flex;gap:6px;margin-bottom:12px}
+.tab{flex:1;padding:10px 4px;border:none;border-bottom:3px solid transparent;background:none;font-size:14px;font-weight:700;cursor:pointer;color:var(--text-light);font-family:inherit}
+.tab.on{color:var(--primary);border-bottom-color:var(--primary)}
+.card{background:var(--card);border-radius:var(--radius);padding:15px;margin-bottom:11px;box-shadow:0 1px 3px rgba(0,0,0,.06);border:1px solid var(--border)}
+.stat-strip{display:flex;gap:8px;margin-bottom:12px}
+.stat{flex:1;background:#fff;border:1px solid var(--border);border-radius:10px;padding:11px 6px;text-align:center}
+.stat .v{font-size:23px;font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.stat .l{font-size:10px;color:var(--text-light);font-weight:700;text-transform:uppercase;margin-top:3px;letter-spacing:.3px}
+.bar{height:9px;background:#eef1f4;border-radius:5px;overflow:hidden;margin-top:8px}
+.bar>i{display:block;height:100%;border-radius:5px}
+.g{background:var(--success)}.a{background:var(--warn)}.r{background:var(--danger)}
+.tg{color:var(--success)}.ta{color:#b9770e}.tr{color:var(--danger)}
+.hd{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.ttl{font-size:14.5px;font-weight:700;line-height:1.35}
+.meta{font-size:11.5px;color:var(--text-light);margin-top:3px}
+.pct{font-size:20px;font-weight:800;white-space:nowrap;text-align:right;font-variant-numeric:tabular-nums}
+.frac{font-size:11px;color:var(--text-light);text-align:right;font-weight:600}
+.bld{display:flex;align-items:center;gap:8px;font-size:13px;margin-top:8px}
+.bld .nm{width:118px;flex:none;font-weight:600}
+.bld .bar{flex:1;margin:0}
+.bld .v{width:74px;text-align:right;font-weight:700;font-variant-numeric:tabular-nums;font-size:12.5px}
+.linkish{background:none;border:none;color:var(--primary-light);font-size:13px;font-weight:700;cursor:pointer;padding:10px 0 0;font-family:inherit}
+.names{margin-top:9px;border-top:1px solid #f0f2f5;padding-top:6px}
+.nr{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:6px 0;font-size:13.5px;border-bottom:1px solid #f6f7f9}
+.nr:last-child{border-bottom:none}
+.nr .s{font-size:11px;color:var(--text-light);white-space:nowrap}
+.badge{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;font-weight:700}
+.b-ok{background:#eafaf1;color:var(--success)}.b-no{background:#fdedec;color:var(--danger)}.b-ft{background:#f0f0f0;color:var(--text-light)}
+.section-title{font-size:12px;font-weight:800;color:var(--text-light);text-transform:uppercase;letter-spacing:.6px;margin:18px 0 8px}
+input[type=search]{width:100%;padding:11px;border:1.5px solid var(--border);border-radius:10px;font-size:16px;background:#fff;color:var(--text);margin-bottom:11px;font-family:inherit}
+.sr{padding:11px 0;border-bottom:1px solid #f0f2f5;cursor:pointer}
+.sr:last-child{border-bottom:none}
+.sr .top{display:flex;align-items:center;gap:10px}
+.sr .main{flex:1;min-width:0}
+.sr .n{font-size:14px;font-weight:600}
+.sr .sub{font-size:11.5px;color:var(--text-light);margin-top:2px}
+.sr .p{font-size:15px;font-weight:800;white-space:nowrap}
+.sr .det{font-size:13px;margin-top:8px;line-height:1.55}
+.empty{text-align:center;color:var(--text-light);font-size:14px;padding:26px 0}
+.note{font-size:11.5px;color:var(--text-light);line-height:1.5;margin-top:14px}
+.toast{position:fixed;bottom:90px;left:50%;transform:translateX(-50%);background:#2c3e50;color:#fff;padding:10px 18px;border-radius:20px;font-size:13.5px;font-weight:600;opacity:0;transition:opacity .25s;pointer-events:none;z-index:400}
+.toast.show{opacity:1}
+</style>
+<link rel="stylesheet" href="../ms-skin.css?v=1">
+</head>
+<body>
+<div class="header">
+  <div><h1>🎓 Dietary In-Service Completion</h1><div class="sub" id="hdrSub">Monthly dietary quizzes · 4 buildings</div></div>
+  <button class="who" id="whoChip" onclick="editIdentity()"></button>
+</div>
+<div class="page" id="app"><div class="empty">Loading…</div></div>
+<div class="toast" id="toast"></div>
+
+<script>
+// Dietary In-Service Completion dashboard (12/2/26). Data: edge fn dietary-inservice-dashboard
+// (views v_dietary_inservice_completion + v_dietary_refresher_completion, service-role only).
+// Same rules as the Friday quiz report and the signed attendance PDF: a module is assigned to everyone
+// on the active Culinary roster when it was sent (part-time emailed, full-time take it at work);
+// done = a passing online quiz (100%). Paper quizzes are not counted.
+var FN='https://pmnudshutxwidxdtouqj.supabase.co/functions/v1/dietary-inservice-dashboard';
+var KEY='bef9edf310bb4051b68be9d8ab98c6c9'; // obfuscation only (dining_quiz_config.dietary_dashboard_key)
+var BUILDINGS=['Morning Star Post Acute','Covenant','Keystone','Majestic Mountain'];
+var SHORT={'Morning Star Post Acute':'Morning Star','Covenant':'Covenant','Keystone':'Keystone','Majestic Mountain':'Majestic Mtn'};
+var TITLES={1:'Orientation, Resident Rights & Abuse Reporting',2:'Personal Hygiene, Handwashing & Glove Use',3:'Safe Cooking Temperatures & Thermometer Use',
+  4:'Cooling Foods, Holding & Leftovers',5:'Food Storage, Labeling & Preventing Cross-Contamination',6:'Menu Management: Portion Control, Recipes & Substitutions',
+  7:'Disaster & Emergency Preparedness for Dining Services',8:'Therapeutic Diets, Food Allergies & Thickened Liquids',9:'Workplace Safety: Knives, Burns, Slips & Chemicals',
+  10:'Sanitation: Dish Machine, 3-Compartment Sink & Sanitizers',11:'Infection Control: Employee Illness, PPE & Isolation Trays',12:'Dining With Dignity: Preferences, Adaptive Equipment & Dementia Mealtime'};
+var MONTHS=['','January','February','March','April','May','June','July','August','September','October','November','December'];
+
+var me={name:''}, DATA=null, tab='month', fac=(function(){try{var f=localStorage.getItem('did_fac');if(f==='all'||BUILDINGS.indexOf(f)>=0)return f}catch(e){}return 'all'})();
+var open={}, q='';
+
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function toast(t){var el=document.getElementById('toast');el.textContent=t;el.classList.add('show');clearTimeout(el._t);el._t=setTimeout(function(){el.classList.remove('show')},2200)}
+function md(d){if(!d)return '';var p=d.slice(0,10).split('-');return (+p[1])+'/'+(+p[2])+'/'+p[0].slice(2)}
+function pctOf(d,t){return t?Math.round(d/t*100):null}
+function cls(p){return p==null?'':p>=100?'g':p>=70?'a':'r'}
+function tcls(p){return p==null?'':p>=100?'tg':p>=70?'ta':'tr'}
+function inFac(r){return fac==='all'||r.f===fac}
+function tag(t){return t?' <span class="badge b-ft">'+t+'</span>':''}
+
+// ---- identity (hub roster sign-in, same as the Dietary Sanitation Audit) ----
+function whoChip(){document.getElementById('whoChip').textContent=me.name?('👤 '+me.name.split(' ')[0]):'Sign in'}
+function editIdentity(){if(window.MS&&MS.identity){MS.identity._appPick();return}var n=prompt('Your name');if(n){me.name=n.trim();render()}}
+window.saveIdentity=function(){var u=window.MS&&MS.identity&&MS.identity.get();if(u){me.name=u.name;render()}};
+
+async function load(){
+  try{
+    var r=await fetch(FN+'?key='+KEY,{cache:'no-store'});var d=await r.json();
+    if(!d.ok)throw new Error(d.error||'failed');
+    // The send log stores names in capitals; show them in normal case.
+    var nc=function(x){return x===x.toUpperCase()?x.toLowerCase().replace(/(^|[\s'-])([a-z])/g,function(m,a,b){return a+b.toUpperCase()}):x};
+    d.rows.forEach(function(r){r.n=nc(r.n)});d.refreshers.forEach(function(r){r.n=nc(r.n)});DATA=d;
+  }catch(e){DATA=null;document.getElementById('app').innerHTML='<div class="card empty">Could not load — check your connection and pull to refresh.</div>';return}
+  render();
+}
+
+function render(){
+  whoChip();
+  var el=document.getElementById('app');
+  if(!me.name&&window.MS&&MS.identity){el.innerHTML=MS.identity.card({title:'Who is looking?',hint:'Sign in with your name to see training completion.',chip:'Culinary'});return}
+  if(!DATA){el.innerHTML='<div class="empty">Loading…</div>';return}
+  document.getElementById('hdrSub').textContent=(fac==='all'?'All 4 buildings':fac)+' · monthly dietary quizzes';
+  var h='<div class="seg">'+['all'].concat(BUILDINGS).map(function(b){return '<button class="'+(b===fac?'on':'')+'" onclick="setFac(\''+b+'\')">'+(b==='all'?'All buildings':esc(SHORT[b]))+'</button>'}).join('')+'</div>';
+  h+='<div class="tabs">'+[['month','By Month'],['person','By Person'],['ref','Refreshers']].map(function(t){return '<button class="tab'+(tab===t[0]?' on':'')+'" onclick="setTab(\''+t[0]+'\')">'+t[1]+'</button>'}).join('')+'</div>';
+  h+=tab==='person'?personView():tab==='ref'?refView():monthView();
+  h+='<div class="note">Counts online quiz passes only (100% to pass). A month\'s quiz is assigned to everyone on the active Culinary roster when it went out; part-time staff get it by email, full-time (FT) staff take it at work. People hired after a send are not counted for it. Paper quizzes are not included. Updated '+esc(new Date(DATA.generated_at).toLocaleString('en-US',{month:'numeric',day:'numeric',hour:'numeric',minute:'2-digit'}))+' · <a href="#" onclick="load();return false">Refresh</a></div>';
+  el.innerHTML=h;
+}
+function setFac(f){fac=f;open={};try{localStorage.setItem('did_fac',f)}catch(e){}render()}
+function setTab(t){tab=t;open={};render();window.scrollTo(0,0)}
+function toggle(k){open[k]=!open[k];var y=window.scrollY;render();window.scrollTo(0,y)}
+
+function modules(){var s={};DATA.rows.forEach(function(r){if(!s[r.m]||r.s<s[r.m])s[r.m]=r.s});return Object.keys(s).map(Number).sort(function(a,b){return b-a}).map(function(m){return {m:m,sent:s[m]}})}
+
+function monthView(){
+  var rows=DATA.rows.filter(inFac),mods=modules();
+  if(!rows.length)return '<div class="card empty">No dietary quizzes have been sent yet.</div>';
+  var cur=mods[0],cr=rows.filter(function(r){return r.m===cur.m}),cd=cr.filter(function(r){return r.p}).length;
+  var tot=rows.length,done=rows.filter(function(r){return r.p}).length;
+  var people={};rows.forEach(function(r){var k=r.f+'|'+r.n;people[k]=people[k]||{d:0};if(r.p)people[k].d++});
+  var zero=Object.keys(people).filter(function(k){return !people[k].d}).length;
+  var h='<div class="stat-strip"><div class="stat"><div class="v '+tcls(pctOf(cd,cr.length))+'">'+(pctOf(cd,cr.length)==null?'—':pctOf(cd,cr.length)+'%')+'</div><div class="l">'+esc(MONTHS[cur.m])+'</div></div>'+
+    '<div class="stat"><div class="v">'+pctOf(done,tot)+'%</div><div class="l">All months sent</div></div>'+
+    '<div class="stat"><div class="v '+(zero?'tr':'tg')+'">'+zero+'</div><div class="l">Zero done</div></div></div>';
+  mods.forEach(function(md_){
+    var mr=rows.filter(function(r){return r.m===md_.m});if(!mr.length)return;
+    var d=mr.filter(function(r){return r.p}).length,p=pctOf(d,mr.length),out=mr.filter(function(r){return !r.p}).sort(function(a,b){return a.f.localeCompare(b.f)||a.n.localeCompare(b.n)});
+    h+='<div class="card"><div class="hd"><div><div class="ttl">'+esc(MONTHS[md_.m])+' — '+esc(TITLES[md_.m]||('Module '+md_.m))+'</div><div class="meta">Sent '+esc(md(md_.sent))+'</div></div>'+
+      '<div><div class="pct '+tcls(p)+'">'+p+'%</div><div class="frac">'+d+' of '+mr.length+'</div></div></div>';
+    if(fac==='all'){
+      BUILDINGS.forEach(function(b){var br=mr.filter(function(r){return r.f===b});if(!br.length)return;var bd=br.filter(function(r){return r.p}).length,bp=pctOf(bd,br.length);
+        h+='<div class="bld"><span class="nm">'+esc(SHORT[b])+'</span><div class="bar"><i class="'+cls(bp)+'" style="width:'+bp+'%"></i></div><span class="v">'+bd+'/'+br.length+'</span></div>'});
+    }else h+='<div class="bar"><i class="'+cls(p)+'" style="width:'+p+'%"></i></div>';
+    if(out.length){
+      var k='m'+md_.m;
+      h+='<button class="linkish" onclick="toggle(\''+k+'\')">'+(open[k]?'Hide':'Show')+' '+out.length+' not done yet</button>';
+      if(open[k]){h+='<div class="names">'+out.map(function(r){return '<div class="nr"><span>'+esc(r.n)+tag(r.t)+'</span><span class="s">'+(fac==='all'?esc(SHORT[r.f]):'')+'</span></div>'}).join('')+'</div>'+
+        '<button class="linkish" onclick="copyNames('+md_.m+')">Copy names</button>'}
+    }else h+='<div class="meta" style="margin-top:8px;color:var(--success);font-weight:700">✓ Everyone has passed</div>';
+    h+='</div>';
+  });
+  return h;
+}
+function copyNames(m){
+  var out=DATA.rows.filter(function(r){return inFac(r)&&r.m===m&&!r.p}).map(function(r){return r.n+(r.t?' ('+r.t+')':'')+(fac==='all'?' — '+SHORT[r.f]:'')});
+  var t=MONTHS[m]+' dietary quiz — not done yet:\n'+out.join('\n');
+  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(function(){toast('Copied '+out.length+' names')},function(){prompt('Copy these names:',t)});
+}
+
+function personView(){
+  var rows=DATA.rows.filter(inFac),p={};
+  rows.forEach(function(r){var k=r.f+'|'+r.n;p[k]=p[k]||{f:r.f,n:r.n,t:r.t,all:[],miss:[]};p[k].all.push(r);if(!r.p)p[k].miss.push(r.m)});
+  var list=Object.keys(p).map(function(k){var x=p[k];x.k=k;x.pct=pctOf(x.all.length-x.miss.length,x.all.length);return x})
+    .filter(function(x){return !q||x.n.toLowerCase().indexOf(q.toLowerCase())>=0})
+    .sort(function(a,b){return a.pct-b.pct||b.miss.length-a.miss.length||a.n.localeCompare(b.n)});
+  var h='<input type="search" placeholder="Search a name" value="'+esc(q)+'" oninput="q=this.value;var y=window.scrollY;render();var i=document.querySelector(\'input[type=search]\');i.focus();i.setSelectionRange(q.length,q.length);window.scrollTo(0,y)">';
+  if(!list.length)return h+'<div class="card empty">No one matches.</div>';
+  h+='<div class="card" style="padding:4px 15px">';
+  list.forEach(function(x){
+    h+='<div class="sr" onclick="toggle(\''+esc(x.k).replace(/'/g,'')+'\')"><div class="top"><div class="main"><div class="n">'+esc(x.n)+tag(x.t)+'</div><div class="sub">'+(fac==='all'?esc(SHORT[x.f])+' · ':'')+(x.all.length-x.miss.length)+' of '+x.all.length+' done</div></div><div class="p '+tcls(x.pct)+'">'+x.pct+'%</div></div>';
+    if(open[x.k.replace(/'/g,'')]){
+      h+='<div class="det">'+x.all.slice().sort(function(a,b){return b.m-a.m}).map(function(r){return (r.p?'<span class="badge b-ok">✓ '+esc(md(r.p))+'</span> ':'<span class="badge b-no">Not yet</span> ')+esc(MONTHS[r.m])+' — '+esc(TITLES[r.m]||'')}).join('<br>')+'</div>';
+    }
+    h+='</div>';
+  });
+  return h+'</div>';
+}
+
+function refView(){
+  var rs=DATA.refreshers.filter(inFac);
+  if(!rs.length)return '<div class="card empty">No refresher in-services in the last 6 months'+(fac==='all'?'':' at '+esc(fac))+'.<br><span style="font-size:12.5px">They are assigned automatically when a Dietary Sanitation Audit scores below 95%.</span></div>';
+  var g={};rs.forEach(function(r){var k=r.f+'|'+r.am;(g[k]=g[k]||{f:r.f,am:r.am,a:r.a,mods:{}}).mods[r.m]=(g[k].mods[r.m]||[]).concat([r])});
+  var h='';
+  Object.keys(g).sort(function(a,b){return g[b].am.localeCompare(g[a].am)||a.localeCompare(b)}).forEach(function(k){var x=g[k];
+    var mn=new Date(x.am+'T12:00:00').toLocaleDateString('en-US',{month:'long',year:'numeric'});
+    h+='<div class="section-title">'+esc(SHORT[x.f])+' — '+esc(mn)+' audit · assigned '+esc(md(x.a))+'</div>';
+    Object.keys(x.mods).map(Number).sort(function(a,b){return a-b}).forEach(function(m){
+      var mr=x.mods[m],d=mr.filter(function(r){return r.p}).length,p=pctOf(d,mr.length),out=mr.filter(function(r){return !r.p}),key='r'+k+m;
+      h+='<div class="card"><div class="hd"><div class="ttl">'+esc(TITLES[m]||('Module '+m))+'</div><div><div class="pct '+tcls(p)+'">'+p+'%</div><div class="frac">'+d+' of '+mr.length+'</div></div></div>'+
+        '<div class="bar"><i class="'+cls(p)+'" style="width:'+p+'%"></i></div>';
+      if(out.length){h+='<button class="linkish" onclick="toggle(\''+esc(key).replace(/'/g,'')+'\')">'+(open[key.replace(/'/g,'')]?'Hide':'Show')+' '+out.length+' not done yet</button>';
+        if(open[key.replace(/'/g,'')])h+='<div class="names">'+out.map(function(r){return '<div class="nr"><span>'+esc(r.n)+tag(r.t)+'</span></div>'}).join('')+'</div>'}
+      h+='</div>';
+    });
+  });
+  return h+'<div class="note" style="margin-top:4px">A refresher counts once the person passes that quiz on or after the day it was assigned.</div>';
+}
+
+(function(){
+  var u=window.MS&&MS.identity&&MS.identity.get();if(u)me.name=u.name;
+  render();load();
+})();
+</script>
+<script src="../ms-nav.js?v=1" defer></script>
+</body>
+</html>

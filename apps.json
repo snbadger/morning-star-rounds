@@ -133,6 +133,7 @@
     "more": true
    }
   },
+  {"id": "dietary-inservice-dashboard", "registry": {"app": "Dietary In-Service Completion", "url": "`/dietary-inservice-dashboard/`", "audience": "Elizabeth Olivares (RD), Dietary Managers and building administrators — hub roster sign-in, no PIN; building chips (All, Morning Star, Covenant, Keystone, Majestic Mountain)", "data": "Edge fn `dietary-inservice-dashboard` (key `dining_quiz_config.dietary_dashboard_key`, obfuscation only) reading service-role views `v_dietary_inservice_completion` (every dietary module sent; assigned = send status sent/skipped_full_time + still on the active Culinary roster; passed = same fuzzy name rule as `v_dining_quiz_month_completion`) and `v_dietary_refresher_completion` (refreshers from failed sanitation audits, done = pass on/after assigned date, last 6 months). Tabs: By Month, By Person, Refreshers. Online passes only. Staff names only, no PHI", "status": "Built 12/2/26"}, "tile": {"group": "document", "href": "dietary-inservice-dashboard/", "icon": "graduation-cap", "fb": "🎓", "name": "Dietary In-Service Completion", "desc": "Who has passed each monthly dietary quiz — 4 buildings", "more": true}},
   {
    "id": "room-changes",
    "registry": {

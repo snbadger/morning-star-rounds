@@ -89,22 +89,6 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--primary-
 .grid td.dr{background:#fef9e7;color:#a07708}.grid td.none{color:#c3cad1}
 .donebtn{margin-top:8px;padding:8px 12px;border-radius:9px;border:1.5px solid var(--border);background:#fff;font-size:13px;font-weight:700;color:var(--primary);cursor:pointer;font-family:inherit}
 .donebtn.on{background:#e8f6ee;border-color:var(--success);color:var(--success)}
-/* print */
-#print{display:none}
-@media print{
-  body{background:#fff;padding:0}
-  .header,.page,.toast,.viewer,.ms-nav,#msNav,nav{display:none!important}
-  #print{display:block;font-size:10.5px;color:#000}
-  #print h1{font-size:15px;margin-bottom:4px}
-  #print h2{font-size:12px;margin:10px 0 3px;border-bottom:1px solid #000}
-  #print table{width:100%;border-collapse:collapse}
-  #print td,#print th{border:1px solid #888;padding:2px 4px;vertical-align:top;text-align:left}
-  #print th{background:#eee}
-  #print .c{text-align:center;width:38px}
-  #print .pgrid{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
-  #print .pgrid img{width:2.3in;height:1.75in;object-fit:cover;border:1px solid #888}
-  #print .pitem{break-inside:avoid;margin-top:8px}
-}
 </style>
 <link rel="stylesheet" href="../ms-skin.css?v=1">
 </head>
@@ -114,7 +98,6 @@ input:focus,select:focus,textarea:focus{outline:none;border-color:var(--primary-
   <div class="who" id="whoChip" onclick="editIdentity()"></div>
 </div>
 <div class="page" id="app"></div>
-<div id="print"></div>
 <div class="toast" id="toast"></div>
 
 <script>
@@ -698,7 +681,7 @@ function summaryView(){
         (((a.photos||{})[i.key]||[]).length?photoStrip(i.key,false):'')+'</div>'});
     h+='</div>';
   }
-  h+='<div style="display:flex;gap:8px;margin-top:6px"><button class="btn btn-light" onclick="printAudit()">🖨️ Print</button><button class="btn btn-light" onclick="openAudit(\''+a.audit_month+'\')">Edit</button></div>';
+  h+='<div style="display:flex;gap:8px;margin-top:6px">'+(a.status==='complete'?'<button class="btn btn-light" id="emailBtn" onclick="emailAdmin(this)">✉️ Email to Administrator</button>':'')+'<button class="btn btn-light" onclick="openAudit(\''+a.audit_month+'\')">Edit</button></div>';
   return h;
 }
 // Refresher in-services: a database trigger assigns them when an audit is finished below 95%
@@ -736,33 +719,18 @@ async function setNotified(v){
   var a=auditFor(cur.audit_month);if(a)a.administrator_notified=v;toast(v?'Noted — Administrator told':'Updated');
 }
 function mark(v){return v==='met'?'✓':v==='not_met'?'✗':v==='na'?'N/A':''}
-async function printAudit(){
-  var a=cur,s=score(a),ph=a.photos||{};
-  var withPh=notMetList(a).filter(function(i){return (ph[i.key]||[]).length});
-  var allP=[];withPh.forEach(function(i){allP=allP.concat(ph[i.key])});
-  if(allP.length){toast('Getting photos ready…');await signPhotos(allP)}
-  var h='<h1>'+esc(a.facility)+' — Dietary Sanitation / Infection Control Audit — '+esc(monthName(a.audit_month))+'</h1>'+
-    '<div>Date of completion: <b>'+esc(fmtDate(a.completed_date))+'</b> &nbsp; Evaluator: <b>'+esc(a.evaluator)+'</b> &nbsp; Final score: <b>'+s.pct+'%</b> ('+s.met+' met / '+(s.met+s.not)+' applicable; '+s.na+' N/A) &nbsp; '+(s.pct>=PASSING?'PASS':'DIETARY ALERT'+(a.administrator_notified?' — Administrator notified':''))+'</div>';
-  SECTIONS.forEach(function(sec){
-    h+='<h2>'+esc(sec.title)+'</h2>';
-    sec.groups.forEach(function(g){
-      h+='<table><tr><th style="width:30px">#</th><th>'+esc(g.title)+'</th><th class="c">Met</th><th class="c">Not Met</th><th style="width:22%">Comments</th><th style="width:22%">Corrections</th></tr>';
-      g.items.forEach(function(it){var k=it[0],v=a.results[k],c=a.corrections[k]||{};
-        h+='<tr><td>'+esc(it[1])+'</td><td>'+esc(it[2])+'</td><td class="c">'+(v==='met'?'✓':v==='na'?'N/A':'')+'</td><td class="c">'+(v==='not_met'?'✗':'')+'</td><td>'+esc(a.comments[k]||'')+'</td><td>'+
-          (v==='not_met'?esc(c.action||'')+(c.corrected?' (corrected on the spot)':c.goal_date?' — goal '+esc(fmtDate(c.goal_date)):''):'')+'</td></tr>'});
-      h+='</table>';
-    });
-  });
-  if(withPh.length){
-    h+='<h2>Photos — Not Met items</h2>';
-    withPh.forEach(function(i){h+='<div class="pitem"><b>'+esc(secLabel(i))+'</b> — '+esc(i.text)+'<div class="pgrid">'+
-      ph[i.key].map(function(p){return urlCache[p]?'<img src="'+esc(urlCache[p])+'">':''}).join('')+'</div></div>'});
-  }
-  h+='<div style="margin-top:8px">Form revised 10/15/25 · Printed '+esc(new Date().toLocaleDateString('en-US'))+' from the Morning Star Staff Apps</div>';
-  var box=document.getElementById('print');box.innerHTML=h;
-  // Wait for photos to load so they show on paper.
-  await Promise.all(Array.prototype.map.call(box.querySelectorAll('img'),function(im){return im.complete?0:new Promise(function(r){im.onload=im.onerror=r;setTimeout(r,8000)})}));
-  window.print();
+// Email the finished report to this building's administrator (edge fn dietary-audit-summary, manual send;
+// recipients = dining_quiz_config audit_summary_recipients:<facility>). Replaced the Print button 12/2/26.
+async function emailAdmin(btn){
+  if(!cur||!cur.id||cur.status!=='complete'){toast('Finish the audit first');return}
+  btn.disabled=true;btn.textContent='Sending…';
+  try{
+    var r=await sb.functions.invoke('dietary-audit-summary',{body:{audit_id:cur.id,manual:true,sent_by:me.name}});
+    var d=r.data||{};
+    if(r.error&&r.error.context&&r.error.context.status===429){toast('Already sent — wait 2 minutes to send again');btn.textContent='✓ Sent';return}
+    if(r.error||!d.ok)throw new Error(d.status||d.error||'failed');
+    toast(d.mode==='dry'?'Test mode — no email went out':'Emailed to the Administrator');btn.textContent='✓ Sent';
+  }catch(e){toast('Email failed — try again');btn.disabled=false;btn.textContent='✉️ Email to Administrator'}
 }
 
 async function refresh(){await loadData();render()}
