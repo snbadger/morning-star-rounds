@@ -1,0 +1,319 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="robots" content="noindex">
+<title>Morning Star — Rounding Dashboard</title>
+<link rel="stylesheet" href="../ms-ui.css?v=3">
+<script src="../ms-ui.js?v=1"></script>
+<style>
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+@media(max-width:720px){.kpis{grid-template-columns:1fr 1fr}}
+.stat .s{font-size:12.5px;color:var(--muted-foreground)}
+.stat .v.good{color:var(--success)}.stat .v.warn{color:#b9770e}.stat .v.bad{color:var(--destructive)}
+.periods{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.periods button{padding:8px 12px;border-radius:999px;border:1px solid var(--border);background:var(--card);font:inherit;font-size:13px;font-weight:600;color:var(--muted-foreground);cursor:pointer}
+.periods button.on{background:var(--primary);border-color:var(--primary);color:var(--primary-foreground)}
+.card{margin-bottom:14px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:820px){.two{grid-template-columns:1fr}}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted-foreground);text-align:left;padding:8px 10px;border-bottom:1px solid var(--border);white-space:nowrap}
+td{padding:8px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+tr:last-child td{border-bottom:none}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.meter{display:flex;align-items:center;gap:8px;min-width:120px}
+.meter .track{flex:1;height:8px;background:var(--muted);border-radius:4px;overflow:hidden}
+.meter .fill{height:100%;border-radius:0 4px 4px 0}
+.fill.good{background:var(--success)}.fill.warn{background:var(--warning)}.fill.bad{background:var(--destructive)}.fill.neutral{background:var(--ms-navy-soft,var(--primary))}
+.meter .lbl{width:40px;text-align:right;font-variant-numeric:tabular-nums;font-weight:700}
+.today-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:8px}
+.who-row{display:flex;gap:10px;align-items:center;padding:10px 12px;border:1px solid var(--border);border-radius:var(--radius);background:var(--card)}
+.who-row .nm{font-weight:700;font-size:13.5px}.who-row .rm{font-size:12px;color:var(--muted-foreground)}
+.heat{border-collapse:separate;border-spacing:2px;font-size:11px}
+.heat th{padding:2px 3px;font-size:10px;letter-spacing:0;text-align:center;border:none}
+.heat th.rm{text-align:right;padding-right:6px}
+.heat td{width:22px;height:22px;padding:0;border:none;border-radius:4px;text-align:center;font-weight:700;color:#fff;cursor:default}
+.heat td.c0{background:var(--muted);color:var(--muted-foreground)}
+.heat td.c1{background:#7fb3d5}.heat td.c2{background:#2e86c1}.heat td.c3{background:#1a4e7a}
+.heat td.we{opacity:.45}
+.legend{display:flex;gap:12px;align-items:center;font-size:12px;color:var(--muted-foreground);margin-top:8px;flex-wrap:wrap}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;vertical-align:-2px;margin-right:4px}
+.bars{display:flex;flex-direction:column;gap:7px}
+.bar-row{display:grid;grid-template-columns:minmax(120px,210px) 1fr 34px;gap:8px;align-items:center;font-size:13px}
+.bar-row .t{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.bar-row .track{height:12px;background:transparent}
+.bar-row .fill{height:12px;border-radius:0 4px 4px 0;min-width:2px}
+.bar-row .c{text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.grp{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground);margin:10px 0 4px}
+.cols{display:flex;align-items:flex-end;gap:8px;height:150px;padding-top:18px;border-bottom:1px solid var(--border)}
+.col{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;height:100%;position:relative}
+.col .b{width:100%;max-width:46px;border-radius:4px 4px 0 0}
+.col .v{font-size:11.5px;font-weight:700;margin-bottom:3px;font-variant-numeric:tabular-nums}
+.col-lbls{display:flex;gap:8px;margin-top:4px}
+.col-lbls span{flex:1;text-align:center;font-size:10.5px;color:var(--muted-foreground)}
+.target{position:absolute;left:0;right:0;border-top:1.5px dashed var(--muted-foreground);opacity:.6}
+.find{padding:9px 0;border-bottom:1px solid var(--border);font-size:13px}
+.find:last-child{border-bottom:none}
+.find .m{font-size:11.5px;color:var(--muted-foreground);margin-top:2px}
+.scroll{max-height:420px;overflow:auto}
+.note{font-size:12px;color:var(--muted-foreground);line-height:1.5;margin-top:6px}
+.err{padding:14px;border-radius:var(--radius);background:var(--destructive-bg);color:var(--destructive);font-weight:600}
+.dl{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+</style>
+</head>
+<body>
+<div class="ms-header">
+  <div><h1><i data-lucide="clipboard-check"></i>Rounding Dashboard</h1><div class="sub"><a href="../dashboards/" style="color:inherit">← Dashboards</a> · Leader room rounds · Morning Star Post Acute</div></div>
+</div>
+<main class="ms-page wide">
+  <div class="periods" id="periods"></div>
+  <div id="app"><div class="card pad">Loading rounds from Supabase…</div></div>
+</main>
+<script>
+// ====================================================================
+// ROUNDING DASHBOARD — status (today) and results (period) of leader room rounds.
+// Data: Supabase rounding_observations (rows per round section) + action_items (source_type='rounding').
+// One "round" = one rounder + one room + one Pacific date.
+// Findings are counted from the observation TEXT, not severity/action_needed: the Room Rounds app
+// writes severity='concern' on clean checklist rows ("Other issue: No", "Barriers: None").
+// ROSTER mirrors rounds/index.html — keep the two in step when assignments change.
+// ====================================================================
+var ROSTER=[
+{name:"Randy Bago",dept:"Admissions",rooms:["1","2","3","4"],assigned:true},
+{name:"Valerie Estrada",dept:"Social Services Director",rooms:["14"],assigned:true},
+{name:"Michael Miller",dept:"Activities Co-Director",rooms:["5"],assigned:true},
+{name:"Lucy Malcolm",dept:"Activities Co-Director",rooms:["12"],assigned:true},
+{name:"Kim Beatrez",dept:"Dietary",rooms:["6","7"],assigned:true},
+{name:"Annie Vang",dept:"Medical Records",rooms:["8","9"],assigned:true},
+{name:"Kelsey Kennington",dept:"HR/AP/Payroll",rooms:["10","18"],assigned:true},
+{name:"Yessi Flores",dept:"DSD/IP",rooms:["11"],assigned:true},
+{name:"Stephen Badger",dept:"Administrator",rooms:[],assigned:true},
+{name:"Savanna McCormick",dept:"ADON",rooms:[],assigned:false},
+{name:"Belem Gonzalez",dept:"Business Office",rooms:[],assigned:false},
+{name:"Amandeep Brar",dept:"MDS",rooms:["15","16"],assigned:true},
+{name:"Donna Rogers",dept:"DON",rooms:[],assigned:false},
+{name:"Joe Fronteras",dept:"Rehab",rooms:[],assigned:false},
+{name:"Sebastian Lopez",dept:"Maintenance/EVS",rooms:[],assigned:false}
+];
+var ALL_ROOMS=["1","2","3","4","5","6","7","8","9","10","11","12","14","15","16","18"];
+var SUPABASE_URL='https://pmnudshutxwidxdtouqj.supabase.co';
+var SUPABASE_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBtbnVkc2h1dHh3aWR4ZHRvdXFqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ0NjQwMjEsImV4cCI6MjA5MDA0MDAyMX0.NGy8o0y5CKh_QGGLeGs34cIWbbpHZ59mTgCk2kVeikw';
+var TZ='America/Los_Angeles';
+var TARGET=100; // every assigned rounder, every weekday
+
+// ---------- dates (all Pacific) ----------
+function pacDate(ts){return new Date(ts).toLocaleDateString('en-CA',{timeZone:TZ})}
+var TODAY=pacDate(Date.now());
+function addDays(d,n){var x=new Date(d+'T12:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)}
+function dow(d){return new Date(d+'T12:00:00Z').getUTCDay()}
+function isWeekday(d){var w=dow(d);return w>0&&w<6}
+function monday(d){var w=dow(d);return addDays(d,-(w===0?6:w-1))}
+function range(a,b){var out=[];for(var d=a;d<=b;d=addDays(d,1))out.push(d);return out}
+function fmt(d,o){return new Date(d+'T12:00:00Z').toLocaleDateString('en-US',Object.assign({timeZone:'UTC'},o||{month:'short',day:'numeric'}))}
+var PERIODS=[
+ {id:'week',label:'This week',start:function(){return monday(TODAY)},end:function(){return TODAY}},
+ {id:'lastweek',label:'Last week',start:function(){return addDays(monday(TODAY),-7)},end:function(){return addDays(monday(TODAY),-3)}},
+ {id:'month',label:'This month',start:function(){return TODAY.slice(0,8)+'01'},end:function(){return TODAY}},
+ {id:'lastmonth',label:'Last month',start:function(){var f=TODAY.slice(0,8)+'01';return addDays(f,-1).slice(0,8)+'01'},end:function(){return addDays(TODAY.slice(0,8)+'01',-1)}},
+ {id:'30',label:'Last 30 days',start:function(){return addDays(TODAY,-29)},end:function(){return TODAY}}
+];
+var period=PERIODS[0];
+
+// ---------- data load ----------
+function rest(path){return fetch(SUPABASE_URL+'/rest/v1/'+path,{headers:{apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY}}).then(function(r){if(!r.ok)throw new Error(r.status+' '+r.statusText);return r.json()})}
+async function loadObs(since){
+ var out=[],page=1000,from=0;
+ while(true){
+  var rows=await rest('rounding_observations?select=id,timestamp,observer_name,location,category,observation,action_description&timestamp=gte.'+since+'T00:00:00-08:00&order=timestamp.asc&offset='+from+'&limit='+page);
+  out=out.concat(rows);if(rows.length<page)break;from+=page;
+ }
+ return out;
+}
+var DATA=null;
+async function load(){
+ // Load enough for every period and the 8-week trend.
+ var lastMonthStart=PERIODS[3].start();var trendStart=addDays(monday(TODAY),-49);
+ var since=lastMonthStart<trendStart?lastMonthStart:trendStart;
+ var res=await Promise.all([
+  loadObs(since),
+  rest('action_items?select=id,title,department,assigned_to,status,priority,due_date,created_at,completed_date&source_type=eq.rounding&order=created_at.desc&limit=1000')
+ ]);
+ DATA={rounds:buildRounds(res[0]),actions:res[1].filter(function(a){return !/room 99/i.test(a.title||'')}),loadedAt:new Date()};
+}
+
+// ---------- rounds + findings ----------
+var SAFETY_ITEMS=/call light|lowest position|brakes|o2 tubing|foley|lal|safety hazard/i;
+var BENIGN=/^(no|none|n\/?a|na|nothing|sleeping|bed empty|empty bed|not in room|resident not in room|out of room)\.?$/i;
+// Checklist items are written as the "good" state; show the miss instead.
+var PROBLEM={'room clean and free of odor':'Room not clean / odor','bathroom clean and stocked':'Bathroom not clean or stocked','no safety hazards':'Safety hazard in room','temperature comfortable':'Temperature not comfortable','name on door correct':'Name on door wrong','call light within reach':'Call light out of reach','personal items accessible':'Personal items out of reach','bed in lowest position, brakes locked':'Bed not low / brakes off','o2 tubing dated within 7 days':'O2 tubing not dated','foley catheter privacy bag is covered':'Foley bag not covered','lal mattress pump setting matches posted weight card':'LAL mattress setting off'};
+function problem(l){return PROBLEM[l.toLowerCase()]||(l+' — not met')}
+function parseFindings(o){
+ var out=[],segs=(o.observation||'').split(/;\s*/),last=null;
+ segs.forEach(function(raw){
+  var s=raw.trim();if(!s)return;
+  var bed=(s.match(/^Bed ([A-H]): /)||[])[1]||'';var x=s.replace(/^Bed [A-H]: /,'');var m;
+  var add=function(group,type,detail){last={group:group,type:type,detail:detail||'',bed:bed};out.push(last)};
+  if((m=x.match(/^(.+?) - NO\b\s*(.*)$/))){var lbl=m[1].trim();add(SAFETY_ITEMS.test(lbl)?'Safety':'Environment',problem(lbl),m[2].replace(/^\(|\)$/g,''));return}
+  if(/LAL/i.test(x)&&!/verified OK/i.test(x)){add('Safety','LAL mattress setting off',x);return}
+  if((m=x.match(/^Other issue:\s*(.*)$/i))){var v=m[1].trim();if(v&&!BENIGN.test(v))add('Environment','Other room issue',v);last=null;return}
+  if((m=x.match(/^Overall room feel:\s*(Needs Work|Poor)\b\s*-?\s*(.*)$/i))){add('Environment','Room feel: needs work',m[2]);return}
+  if((m=x.match(/^Concerns:\s*(.*)$/i))){m[1].split(/,\s*/).forEach(function(c){if(c&&!BENIGN.test(c))add('Resident','Concern: '+c.trim())});return}
+  if(/^Mood:\s*Poor/i.test(x)){add('Resident','Mood: poor');return}
+  if(/^Have what they need:\s*no/i.test(x)){add('Staff','Staff need not met');return}
+  if((m=x.match(/^Barriers:\s*(.*)$/i))){var b=m[1].trim();if(b&&!BENIGN.test(b))add('Staff','Staff barrier',b);return}
+  // free text right after a "NO" item is that item's note
+  if(last&&!/:/.test(x)&&!/ - /.test(x)&&!/environment all clear/i.test(x)){last.detail=(last.detail?last.detail+'; ':'')+x;return}
+  if(!/:/.test(x)&&!/ - /.test(x))last=null;
+ });
+ // Attach quote for resident concerns
+ var q=(o.observation||'').match(/Quote:\s*"([^"]*)"/);
+ out.forEach(function(f){if(f.group==='Resident'&&q&&!f.detail)f.detail='"'+q[1].trim()+'"'});
+ return out;
+}
+function buildRounds(rows){
+ var map={};
+ rows.forEach(function(o){
+  var date=pacDate(o.timestamp),room=(o.location||'').replace(/^Room\s*/i,'').trim();
+  if(room==='99')return;
+  var k=o.observer_name+'|'+date+'|'+room;
+  if(!map[k])map[k]={rounder:o.observer_name,date:date,room:room,ts:o.timestamp,findings:[]};
+  map[k].findings=map[k].findings.concat(parseFindings(o));
+ });
+ return Object.values(map);
+}
+
+// ---------- metrics ----------
+function stats(start,end){
+ var days=range(start,end>TODAY?TODAY:end),wdays=days.filter(isWeekday);
+ var rounds=DATA.rounds.filter(function(r){return r.date>=start&&r.date<=end});
+ var assigned=ROSTER.filter(function(p){return p.assigned});
+ var people=ROSTER.map(function(p){
+  var mine=rounds.filter(function(r){return r.rounder===p.name});
+  var daysDone=new Set(mine.filter(function(r){return isWeekday(r.date)}).map(function(r){return r.date}));
+  var roomsSeen=new Set(mine.map(function(r){return r.room}));
+  var fixedDays=p.rooms.length?wdays.filter(function(d){return p.rooms.every(function(rm){return mine.some(function(r){return r.date===d&&r.room===rm})})}).length:null;
+  var f=0;mine.forEach(function(r){f+=r.findings.length});
+  return {p:p,rounds:mine.length,days:daysDone.size,expected:p.assigned?wdays.length:0,allRoomsDays:fixedDays,roomsSeen:roomsSeen,findings:f,last:mine.length?mine[mine.length-1].date:null};
+ });
+ var done=0,exp=0;people.forEach(function(x){if(x.p.assigned){done+=Math.min(x.days,x.expected);exp+=x.expected}});
+ var roomsCovered=new Set(rounds.map(function(r){return r.room}).filter(function(r){return ALL_ROOMS.indexOf(r)>=0}));
+ var findings=[];rounds.forEach(function(r){r.findings.forEach(function(f){findings.push(Object.assign({room:r.room,date:r.date,rounder:r.rounder},f))})});
+ return {days:days,wdays:wdays,rounds:rounds,people:people,done:done,exp:exp,pct:exp?Math.round(done/exp*100):null,roomsCovered:roomsCovered,findings:findings,assigned:assigned};
+}
+function tone(p){return p==null?'neutral':p>=90?'good':p>=70?'warn':'bad'}
+function toneWord(p){return p==null?'':p>=90?'On target':p>=70?'Watch':'Behind'}
+
+// ---------- render helpers ----------
+function esc(s){return String(s==null?'':s).replace(/[&<>"]/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]})}
+function meter(p,title){return '<div class="meter" title="'+esc(title||'')+'"><div class="track"><div class="fill '+tone(p)+'" style="width:'+(p||0)+'%"></div></div><span class="lbl">'+(p==null?'—':p+'%')+'</span></div>'}
+function statusBadge(p){if(p==null)return '';var t=tone(p);var cls=t==='good'?'success':t==='warn'?'warning':'destructive';var ic=t==='good'?'check':t==='warn'?'alert-triangle':'x';return '<span class="badge '+cls+'"><i data-lucide="'+ic+'" style="width:12px;height:12px"></i>'+toneWord(p)+'</span>'}
+
+function renderPeriods(){
+ document.getElementById('periods').innerHTML=PERIODS.map(function(p){return '<button data-p="'+p.id+'" class="'+(p===period?'on':'')+'">'+p.label+'</button>'}).join('');
+ Array.prototype.forEach.call(document.querySelectorAll('#periods button'),function(b){b.onclick=function(){period=PERIODS.find(function(p){return p.id===b.dataset.p});renderPeriods();render()}});
+}
+
+function render(){
+ var start=period.start(),end=period.end(),S=stats(start,end),T=stats(TODAY,TODAY);
+ var openActs=DATA.actions.filter(function(a){return a.status!=='completed'&&a.status!=='closed'&&a.status!=='cancelled'});
+ var overdue=openActs.filter(function(a){return a.due_date&&a.due_date<TODAY});
+ var closedInPeriod=DATA.actions.filter(function(a){return a.completed_date&&a.completed_date.slice(0,10)>=start&&a.completed_date.slice(0,10)<=end}).length;
+ var h='';
+
+ // KPI row
+ h+='<div class="kpis">';
+ h+='<div class="card stat"><span class="k">Rounds completed</span><span class="v '+tone(S.pct)+'">'+(S.pct==null?'—':S.pct+'%')+'</span><span class="s">'+S.done+' of '+S.exp+' rounder-weekdays · target 100%</span></div>';
+ h+='<div class="card stat"><span class="k">Rooms covered</span><span class="v">'+S.roomsCovered.size+'<span style="font-size:18px;color:var(--muted-foreground)"> / '+ALL_ROOMS.length+'</span></span><span class="s">'+S.rounds.length+' room visits in period</span></div>';
+ h+='<div class="card stat"><span class="k">Findings</span><span class="v">'+S.findings.length+'</span><span class="s">'+S.findings.filter(function(f){return f.group==='Safety'}).length+' safety · '+S.findings.filter(function(f){return f.group==='Resident'}).length+' resident · '+S.findings.filter(function(f){return f.group==='Staff'}).length+' staff</span></div>';
+ h+='<div class="card stat"><span class="k">Open rounding actions</span><span class="v '+(overdue.length?'bad':'')+'">'+openActs.length+'</span><span class="s">'+overdue.length+' overdue · '+closedInPeriod+' closed in period</span></div>';
+ h+='</div>';
+
+ // Today status
+ var isWd=isWeekday(TODAY);
+ h+='<div class="card"><div class="card-header"><div class="dl"><div class="card-title">Today — '+fmt(TODAY,{weekday:'long',month:'long',day:'numeric'})+'</div>'+(isWd?statusBadge(T.pct):'<span class="badge outline">Weekend</span>')+'</div><div class="card-desc">'+T.done+' of '+T.assigned.length+' assigned rounders have rounded'+(isWd?'':' (no rounds expected on weekends)')+'.</div></div><div class="card-content"><div class="today-list">';
+ T.people.filter(function(x){return x.p.assigned||x.rounds}).forEach(function(x){
+  var done=x.rounds>0,need=x.p.rooms.filter(function(rm){return !x.roomsSeen.has(rm)});
+  var dot=done?(need.length?'warning':'success'):(isWd?'destructive':'');
+  var sub=x.p.rooms.length?('Rooms '+x.p.rooms.join(', ')+(done&&need.length?' · still to do: '+need.join(', '):'')):(x.p.assigned?'Floating auditor':'Floater');
+  if(done&&!x.p.rooms.length)sub+=' · rounded '+Array.from(x.roomsSeen).join(', ');
+  h+='<div class="who-row"><span class="status-dot '+dot+'"></span><div><div class="nm">'+esc(x.p.name)+'</div><div class="rm">'+(done?(need.length?'Partly done':'Done'):'Not yet')+' · '+esc(sub)+'</div></div></div>';
+ });
+ var notToday=ALL_ROOMS.filter(function(r){return !T.roomsCovered.has(r)});
+ h+='</div><p class="note">Rooms not rounded yet today: <b>'+(notToday.length?notToday.join(', '):'none')+'</b></p></div></div>';
+
+ // Rounder compliance table
+ h+='<div class="card"><div class="card-header"><div class="card-title">Rounder compliance — '+period.label.toLowerCase()+'</div><div class="card-desc">'+fmt(start)+' – '+fmt(end>TODAY?TODAY:end)+' · '+S.wdays.length+' weekdays. "All rooms" = days every assigned room was rounded.</div></div><div class="card-content" style="padding-top:8px"><div class="table-wrap"><table><thead><tr><th>Rounder</th><th>Days rounded</th><th class="n">All rooms</th><th class="n">Room visits</th><th class="n">Findings</th><th>Last round</th></tr></thead><tbody>';
+ S.people.filter(function(x){return x.p.assigned||x.rounds}).sort(function(a,b){var pa=a.expected?a.days/a.expected:-1,pb=b.expected?b.days/b.expected:-1;return pa-pb}).forEach(function(x){
+  var p=x.expected?Math.round(Math.min(x.days,x.expected)/x.expected*100):null;
+  h+='<tr><td><b>'+esc(x.p.name)+'</b><div class="muted" style="font-size:11.5px">'+esc(x.p.dept)+(x.p.rooms.length?' · Rm '+x.p.rooms.join(', '):x.p.assigned?' · auditor':' · floater')+'</div></td><td>'+(x.expected?meter(p,x.days+' of '+x.expected+' weekdays')+'<div class="muted" style="font-size:11px">'+x.days+' of '+x.expected+'</div>':'<span class="muted">not assigned</span>')+'</td><td class="n">'+(x.allRoomsDays==null?'—':x.allRoomsDays+'/'+x.expected)+'</td><td class="n">'+x.rounds+'</td><td class="n">'+x.findings+'</td><td>'+(x.last?fmt(x.last):'<span class="muted">none</span>')+'</td></tr>';
+ });
+ h+='</tbody></table></div></div></div>';
+
+ // Room coverage heat map
+ var hd=S.days.slice(-31);
+ h+='<div class="card"><div class="card-header"><div class="card-title">Room coverage</div><div class="card-desc">Rounds logged per room per day (any rounder). Hover a cell for who rounded.</div></div><div class="card-content" style="overflow-x:auto"><table class="heat"><thead><tr><th></th>'+hd.map(function(d){return '<th class="'+(isWeekday(d)?'':'we')+'">'+fmt(d,{weekday:'narrow'})+'<br>'+fmt(d,{day:'numeric'})+'</th>'}).join('')+'<th class="rm" style="text-align:left;padding-left:6px">Wkdays</th></tr></thead><tbody>';
+ ALL_ROOMS.forEach(function(rm){
+  var owner=ROSTER.find(function(p){return p.rooms.indexOf(rm)>=0});var cov=0;
+  h+='<tr><th class="rm">Rm '+rm+'</th>';
+  hd.forEach(function(d){
+   var rs=S.rounds.filter(function(r){return r.room===rm&&r.date===d});
+   if(rs.length&&isWeekday(d))cov++;
+   var c=rs.length>=3?3:rs.length;
+   var tip='Room '+rm+' · '+fmt(d,{weekday:'short',month:'short',day:'numeric'})+(rs.length?' · '+rs.map(function(r){return r.rounder}).join(', '):' · not rounded')+(owner?' · assigned: '+owner.name:'');
+   h+='<td class="c'+c+(isWeekday(d)?'':' we')+'" title="'+esc(tip)+'">'+(rs.length||'')+'</td>';
+  });
+  var wd=hd.filter(isWeekday).length;
+  h+='<td style="width:auto;color:var(--foreground);font-weight:600;padding-left:6px;text-align:left;white-space:nowrap">'+cov+'/'+wd+'</td></tr>';
+ });
+ h+='</tbody></table><div class="legend"><span><i style="background:var(--muted)"></i>Not rounded</span><span><i style="background:#7fb3d5"></i>1</span><span><i style="background:#2e86c1"></i>2</span><span><i style="background:#1a4e7a"></i>3+</span><span>Faded columns = weekends</span></div></div></div>';
+
+ // Findings by type + weekly trend
+ var groups=['Safety','Environment','Resident','Staff'],byType={};
+ S.findings.forEach(function(f){var k=f.group+'|'+f.type;byType[k]=(byType[k]||0)+1});
+ var max=Math.max.apply(null,[1].concat(Object.values(byType)));
+ h+='<div class="two"><div class="card"><div class="card-header"><div class="card-title">What rounders found</div><div class="card-desc">Counted from what was written, not the app\'s concern flag.</div></div><div class="card-content" style="padding-top:4px">';
+ var any=false;
+ groups.forEach(function(g){
+  var items=Object.keys(byType).filter(function(k){return k.indexOf(g+'|')===0}).sort(function(a,b){return byType[b]-byType[a]});
+  if(!items.length)return;any=true;
+  h+='<div class="grp">'+g+'</div><div class="bars">';
+  items.slice(0,8).forEach(function(k){h+='<div class="bar-row" title="'+esc(k.split('|')[1]+': '+byType[k])+'"><span class="t">'+esc(k.split('|')[1])+'</span><div class="track"><div class="fill neutral" style="width:'+Math.round(byType[k]/max*100)+'%;background:var(--primary)"></div></div><span class="c">'+byType[k]+'</span></div>'});
+  h+='</div>';
+ });
+ if(!any)h+='<div class="muted">No findings recorded in this period.</div>';
+ h+='</div></div>';
+
+ // 8-week trend
+ var wk=[];for(var i=7;i>=0;i--){var ws=addDays(monday(TODAY),-7*i);var we=addDays(ws,4);var st=stats(ws,we);wk.push({ws:ws,pct:st.pct,done:st.done,exp:st.exp,f:st.findings.length})}
+ h+='<div class="card"><div class="card-header"><div class="card-title">Rounds completed by week</div><div class="card-desc">Last 8 weeks · dashed line = 100% target · current week to date</div></div><div class="card-content"><div class="cols"><div class="target" style="bottom:0;top:18px"></div>';
+ wk.forEach(function(w){var p=w.pct==null?0:w.pct;h+='<div class="col" title="'+esc('Week of '+fmt(w.ws)+': '+w.done+' of '+w.exp+' rounder-weekdays ('+(w.pct==null?'—':w.pct+'%')+') · '+w.f+' findings')+'"><span class="v">'+(w.pct==null?'—':w.pct+'%')+'</span><div class="b fill '+tone(w.pct)+'" style="height:'+p+'%"></div></div>'});
+ h+='</div><div class="col-lbls">'+wk.map(function(w){return '<span>'+fmt(w.ws)+'</span>'}).join('')+'</div><div class="legend"><span><i style="background:var(--success)"></i>≥90% on target</span><span><i style="background:var(--warning)"></i>70–89% watch</span><span><i style="background:var(--destructive)"></i>&lt;70% behind</span></div><p class="note">Uses today\'s roster for every week. Weeks before a roster change may read differently from the Room Rounds report card.</p></div></div></div>';
+
+ // Recent findings + open actions
+ var recent=S.findings.slice().sort(function(a,b){return a.date<b.date?1:a.date>b.date?-1:0}).slice(0,60);
+ h+='<div class="two"><div class="card"><div class="card-header"><div class="card-title">Recent findings</div><div class="card-desc">Newest first · room and bed only</div></div><div class="card-content scroll" style="padding-top:4px">';
+ h+=recent.length?recent.map(function(f){var cls=f.group==='Safety'?'destructive':f.group==='Resident'?'info':f.group==='Staff'?'purple':'warning';return '<div class="find"><span class="badge '+cls+'">'+f.group+'</span> <b>'+esc(f.type)+'</b>'+(f.detail?' — '+esc(f.detail):'')+'<div class="m">Room '+esc(f.room)+(f.bed?' Bed '+f.bed:'')+' · '+fmt(f.date)+' · '+esc(f.rounder)+'</div></div>'}).join(''):'<div class="muted">None in this period.</div>';
+ h+='</div></div>';
+ h+='<div class="card"><div class="card-header"><div class="card-title">Open action items from rounds</div><div class="card-desc">From My Work · '+openActs.length+' open · oldest first</div></div><div class="card-content scroll" style="padding-top:4px">';
+ h+=openActs.length?openActs.slice().sort(function(a,b){return a.created_at<b.created_at?-1:1}).map(function(a){var age=Math.round((new Date(TODAY)-new Date(pacDate(a.created_at)))/86400000);var od=a.due_date&&a.due_date<TODAY;return '<div class="find"><b>'+esc(a.title)+'</b><div class="m">'+esc(a.department||'No department')+' · opened '+fmt(pacDate(a.created_at))+' ('+age+' d)'+(a.due_date?' · due '+fmt(a.due_date):'')+(od?' <span class="badge destructive">Overdue</span>':age>3?' <span class="badge warning">Open &gt;3 days</span>':'')+'</div></div>'}).join(''):'<div class="muted">No open rounding action items.</div>';
+ h+='</div></div></div>';
+
+ h+='<p class="note">Live from Supabase <code>rounding_observations</code> and <code>action_items</code> · loaded '+DATA.loadedAt.toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+' · <a href="#" id="reload">Refresh</a>. A round = one rounder, one room, one day (Pacific time). Rounds completed = assigned rounders who logged at least one room on each weekday. Findings are read from the rounder\'s answers ("NO" checklist items, real "Other issue" notes, resident concerns, poor mood, unmet staff needs and barriers); clean rows the app flags as "concern" are not counted. Roster matches the Room Rounds app.</p>';
+
+ document.getElementById('app').innerHTML=h;
+ document.getElementById('reload').onclick=function(e){e.preventDefault();start_()};
+ if(window.lucide&&lucide.createIcons)lucide.createIcons();
+}
+
+async function start_(){
+ try{await load();render()}catch(e){document.getElementById('app').innerHTML='<div class="err">Could not load rounding data ('+esc(e.message)+'). Check the connection and refresh.</div>'}
+}
+renderPeriods();start_();
+setInterval(function(){if(document.visibilityState==='visible')start_()},5*60*1000);
+</script>
+<script src="../ms-nav.js?v=1" defer></script>
+</body>
+</html>
