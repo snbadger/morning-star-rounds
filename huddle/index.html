@@ -115,6 +115,17 @@ function showerStats(logs,fromD,toD,today){
  return {due:due,doc:doc,docP:pct(doc,due),rd:rd,rv:rv,revP:pct(rv,rd)};
 }
 
+// Today's day shift (AM): scheduled AM showers with an entry today / AM slots scheduled today,
+// and today's AM entries (not empty beds) reviewed by the charge nurse. For the 2 PM huddle.
+function dayShiftStats(logs,today){
+ var beds=SCHEDULE[parse(today).getDay()].AM||[],byKey={},byBed={};
+ logs.forEach(function(l){if(l.log_date!==today)return;byKey[l.shift+'|'+l.room_bed]=1;byBed[l.room_bed]=1});
+ var doc=beds.filter(function(b){return byKey['AM|'+b]||byBed[b]}).length;
+ var rd=0,rv=0;
+ logs.forEach(function(l){if(l.log_date===today&&l.shift==='AM'&&l.outcome!=='empty_bed'){rd++;if(l.nurse_reviewed_by)rv++}});
+ return {due:beds.length,doc:doc,docP:pct(doc,beds.length),rd:rd,rv:rv,revP:pct(rv,rd)};
+}
+
 function render(D){
  var B=D.B,T=B.today,h='';
  document.getElementById('hdate').textContent=fmt(T,{weekday:'long',month:'long',day:'numeric'})+' · Morning Star Post Acute';
@@ -123,13 +134,14 @@ function render(D){
  var since=F.last_date?daysBetween(F.last_date,T):null;
  var yest=addDays(T,-1),wk=addDays(T,-7);
  var shY=D.logs?showerStats(D.logs,yest,yest,T):null,shW=D.logs?showerStats(D.logs,wk,yest,T):null,shT=D.logs?showerStats(D.logs,T,T,T):null;
+ var shD=D.logs?dayShiftStats(D.logs,T):null;
 
  // KPI row
  h+='<div class="kpis">';
  h+=stat('Days since last fall',since==null?'—':since,since==null?'':since>=7?'good':since>=2?'warn':'bad',F.last7+' fall'+(F.last7===1?'':'s')+' in 7 days · '+F.last30+' in 30');
  h+=stat('Call-offs today',co.length,coOpen?'bad':co.length?'warn':'good',coOpen?coOpen+' not covered yet':co.length?'All covered':'None');
- h+=stat('Shower documentation',shY&&shY.docP!=null?shY.docP+'%':'—',tone(shY&&shY.docP,95,80),'Yesterday · '+(shY?shY.doc+' of '+shY.due+' scheduled':'no data'));
- h+=stat('Charge nurse sign-off',shY&&shY.revP!=null?shY.revP+'%':'—',tone(shY&&shY.revP,95,80),'Yesterday · '+(shY?shY.rv+' of '+shY.rd+' entries':'no data'));
+ h+=stat('Day shift showers',shD&&shD.docP!=null?shD.docP+'%':'—',tone(shD&&shD.docP,95,80),'Today · '+(shD?(shD.due?shD.doc+' of '+shD.due+' scheduled':'none scheduled'):'no data'));
+ h+=stat('Day shift sign-off',shD&&shD.revP!=null?shD.revP+'%':'—',tone(shD&&shD.revP,95,80),'Today · '+(shD?(shD.rd?shD.rv+' of '+shD.rd+' entries':'no entries yet'):'no data'));
  h+='</div>';
 
  // Announcements
@@ -159,14 +171,19 @@ function render(D){
  var swb;
  if(!D.logs)swb='<div class="muted">Shower log could not load.</div>';
  else{
-  swb='<div class="grp" style="margin-top:0">CNA documentation</div><table>'+
+  swb='<div class="grp" style="margin-top:0">Today · day shift</div><table>'+
+   '<tr><td style="width:40%">CNA documentation</td><td>'+meter(shD.docP,95,80)+'</td></tr>'+
+   '<tr><td></td><td class="muted">'+shD.doc+' of '+shD.due+' scheduled</td></tr>'+
+   '<tr><td>Charge nurse sign-off</td><td>'+meter(shD.revP,95,80)+'</td></tr>'+
+   '<tr><td></td><td class="muted">'+shD.rv+' of '+shD.rd+' entries</td></tr></table>';
+  swb+='<div class="grp">CNA documentation</div><table>'+
    '<tr><td style="width:40%">Yesterday</td><td>'+meter(shY.docP,95,80)+'</td></tr>'+
    '<tr><td>Last 7 days</td><td>'+meter(shW.docP,95,80)+'</td></tr>'+
    '<tr><td>Today so far</td><td class="muted">'+shT.doc+' documented</td></tr></table>';
   swb+='<div class="grp">Charge nurse sign-off</div><table>'+
    '<tr><td style="width:40%">Yesterday</td><td>'+meter(shY.revP,95,80)+'</td></tr>'+
    '<tr><td>Last 7 days</td><td>'+meter(shW.revP,95,80)+'</td></tr></table>';
-  swb+='<p class="note">Documentation = scheduled showers with a Shower Sheet entry (shower, bed bath, refused or empty bed). Sign-off = entries reviewed by the charge nurse, not counting empty beds or today. Target 95%.</p>';
+  swb+='<p class="note">Documentation = scheduled showers with a Shower Sheet entry (shower, bed bath, refused or empty bed). Sign-off = entries reviewed by the charge nurse, not counting empty beds. Day shift = the AM schedule. Yesterday and 7-day sign-off leave out today. Target 95%.</p>';
  }
  h+='<div class="three">'+card('Falls','Count only',fb)+card('Staffing &amp; call-offs','Veras schedule for today',stb)+card('Shower completion','Shower Sheet',swb)+'</div>';
 
