@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="robots" content="noindex">
+<title>Morning Star — 2 PM Huddle</title>
+<link rel="stylesheet" href="../ms-ui.css?v=3">
+<script src="../ms-ui.js?v=1"></script>
+<!--
+  2 PM huddle board (12/4/26). Shown to ALL staff at huddle:
+  counts and percentages only. No resident names, name codes, rooms, or clinical detail;
+  no staff names on call-offs. Data comes from the huddle_board() RPC (aggregates) and
+  shower_logs (room-bed + outcome only, used here for percentages).
+-->
+<style>
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-bottom:14px}
+@media(max-width:820px){.kpis{grid-template-columns:1fr 1fr}}
+.stat .s{font-size:12.5px;color:var(--muted-foreground)}
+.stat .v.good{color:var(--success)}.stat .v.warn{color:#b9770e}.stat .v.bad{color:var(--destructive)}
+.card{margin-bottom:14px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.three{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+@media(max-width:1000px){.three{grid-template-columns:1fr 1fr}}
+@media(max-width:820px){.two,.three{grid-template-columns:1fr}}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted-foreground);text-align:left;padding:8px 10px;border-bottom:1px solid var(--border);white-space:nowrap}
+td{padding:8px 10px;border-bottom:1px solid var(--border);vertical-align:top}
+tr:last-child td{border-bottom:none}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+.ann{padding:12px 14px;border-left:4px solid var(--warning);background:#fff8ec;border-radius:8px;margin-top:10px;font-size:17px;line-height:1.45}
+.ann .m{font-size:12px;color:var(--muted-foreground);margin-top:4px}
+.item{padding:9px 0;border-bottom:1px solid var(--border);font-size:14px}
+.item:last-child{border-bottom:none}
+.item .m{font-size:12px;color:var(--muted-foreground);margin-top:2px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.big{font-size:30px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1.1}
+.meter{display:flex;align-items:center;gap:8px}
+.meter .track{flex:1;height:10px;background:var(--muted);border-radius:5px;overflow:hidden}
+.meter .fill{height:100%}
+.fill.good{background:var(--success)}.fill.warn{background:var(--warning)}.fill.bad{background:var(--destructive)}
+.meter .lbl{width:46px;text-align:right;font-weight:700;font-variant-numeric:tabular-nums}
+.grp{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--muted-foreground);margin:12px 0 4px}
+.note{font-size:12px;color:var(--muted-foreground);line-height:1.5;margin-top:8px}
+.err{padding:14px;border-radius:var(--radius);background:var(--destructive-bg);color:var(--destructive);font-weight:600}
+.muted{color:var(--muted-foreground)}
+</style>
+</head>
+<body>
+<div class="ms-header">
+  <div><h1><i data-lucide="megaphone"></i>2 PM Huddle</h1><div class="sub"><a href="../dashboards/" style="color:inherit">← Dashboards</a> · <span id="hdate">Morning Star Post Acute</span></div></div>
+</div>
+<main class="ms-page wide">
+  <div id="app"><div class="card pad">Loading the huddle board…</div></div>
+</main>
+<script>
+var SUPABASE_URL='https://pmnudshutxwidxdtouqj.supabase.co';
+var SUPABASE_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBtbnVkc2h1dHh3aWR4ZHRvdXFqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ0NjQwMjEsImV4cCI6MjA5MDA0MDAyMX0.NGy8o0y5CKh_QGGLeGs34cIWbbpHZ59mTgCk2kVeikw';
+var HDR={apikey:SUPABASE_KEY,Authorization:'Bearer '+SUPABASE_KEY,'Content-Type':'application/json'};
+
+// FACILITY SHOWER SCHEDULE — copy of showers/ and shower-audit/ ("MStar Schedule (2)", rev. 2025.04.03). Update all three together.
+var SCHEDULE={
+ 1:{AM:['5A','6C','8A','10C','11G','12B','14A','15C','16B'],PM:['4P','5B','9B','9C','11A','11F','12A','12D','14C','14E']},
+ 2:{AM:['2P','6B','8B','10B','11H','12E','14H','15D','16C'],PM:['3P','7A','9A','10A','11D','11E','12H','12G','14D','18A']},
+ 3:{AM:['5C','7B','7C','8C','11B','12C','14B','15A','16A','16D'],PM:['1P','5D','6A','11C','12F','14F','14G','15B','18B']},
+ 0:{AM:[],PM:[]}
+};
+SCHEDULE[4]=SCHEDULE[1];SCHEDULE[5]=SCHEDULE[2];SCHEDULE[6]=SCHEDULE[3];
+
+// Cited at the Feb 20, 2026 health survey; POCs in active monitoring (CLAUDE.md, corrected from the 2567 11/1/26).
+var FOCUS_TAGS=[['F552','Right to be informed / make treatment decisions'],['F628','Transfer and discharge process'],['F641','Accuracy of assessments'],
+ ['F656','Comprehensive care plans'],['F658','Professional standards of practice'],['F761','Labeling and storage of drugs'],
+ ['F880','Infection prevention and control'],['F812','Food safety and sanitation'],['F814','Garbage and refuse disposal']];
+var POS={CNA:'CNA',N:'Licensed nurse',RNA:'RNA'};
+
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,function(c){return{'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
+function ymd(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function parse(s){var p=s.split('-');return new Date(+p[0],p[1]-1,+p[2])}
+function addDays(s,n){var d=parse(s);d.setDate(d.getDate()+n);return ymd(d)}
+function fmt(s,o){return parse(String(s).slice(0,10)).toLocaleDateString('en-US',o||{month:'short',day:'numeric'})}
+function daysBetween(a,b){return Math.round((parse(b)-parse(a))/86400000)}
+function pct(n,d){return d?Math.round(n/d*100):null}
+function tone(p,g,w){return p==null?'':p>=g?'good':p>=w?'warn':'bad'}
+function meter(p,g,w){return '<div class="meter"><div class="track"><div class="fill '+tone(p,g,w)+'" style="width:'+(p||0)+'%"></div></div><span class="lbl">'+(p==null?'—':p+'%')+'</span></div>'}
+function stat(k,v,cls,s){return '<div class="card stat"><span class="k">'+k+'</span><span class="v '+(cls||'')+'">'+v+'</span><span class="s">'+s+'</span></div>'}
+function card(title,desc,body){return '<div class="card"><div class="card-header"><div class="card-title">'+title+'</div>'+(desc?'<div class="card-desc">'+desc+'</div>':'')+'</div><div class="card-content" style="padding-top:6px">'+body+'</div></div>'}
+
+async function load(){
+ var b=await fetch(SUPABASE_URL+'/rest/v1/rpc/huddle_board',{method:'POST',headers:HDR,body:'{}'});
+ if(!b.ok)throw new Error('huddle_board '+b.status);
+ var B=await b.json();
+ var from=addDays(B.today,-8);
+ var s=await fetch(SUPABASE_URL+'/rest/v1/shower_logs?select=log_date,shift,room_bed,outcome,nurse_reviewed_by&log_date=gte.'+from+'&log_date=lte.'+B.today,{headers:HDR});
+ var logs=s.ok?await s.json():null;
+ return {B:B,logs:logs};
+}
+
+// CNA documentation % = scheduled shower slots with any entry that day / slots due.
+// Charge nurse sign-off % = entries (not empty beds, not today) reviewed by a nurse. Same rules as /shower-audit/.
+function showerStats(logs,fromD,toD,today){
+ var byKey={},byDayBed={};
+ logs.forEach(function(l){byKey[l.log_date+'|'+l.shift+'|'+l.room_bed]=l;(byDayBed[l.log_date+'|'+l.room_bed]=byDayBed[l.log_date+'|'+l.room_bed]||[]).push(l)});
+ var due=0,doc=0;
+ for(var d=fromD;d<=toD;d=addDays(d,1)){
+  var dow=parse(d).getDay();
+  ['AM','PM'].forEach(function(sh){(SCHEDULE[dow][sh]||[]).forEach(function(bed){
+   var has=byKey[d+'|'+sh+'|'+bed]||(byDayBed[d+'|'+bed]||[]).length;
+   if(d===today&&!has)return; // still pending today
+   due++;if(has)doc++;
+  })});
+ }
+ var rd=0,rv=0;
+ logs.forEach(function(l){if(l.log_date>=fromD&&l.log_date<=toD&&l.log_date<today&&l.outcome!=='empty_bed'){rd++;if(l.nurse_reviewed_by)rv++}});
+ return {due:due,doc:doc,docP:pct(doc,due),rd:rd,rv:rv,revP:pct(rv,rd)};
+}
+
+function render(D){
+ var B=D.B,T=B.today,h='';
+ document.getElementById('hdate').textContent=fmt(T,{weekday:'long',month:'long',day:'numeric'})+' · Morning Star Post Acute';
+ var F=B.falls||{},S=B.staffing||{},R=B.rounds||{};
+ var co=S.calloffs||[],coOpen=co.filter(function(c){return !c.covered}).length;
+ var since=F.last_date?daysBetween(F.last_date,T):null;
+ var yest=addDays(T,-1),wk=addDays(T,-7);
+ var shY=D.logs?showerStats(D.logs,yest,yest,T):null,shW=D.logs?showerStats(D.logs,wk,yest,T):null,shT=D.logs?showerStats(D.logs,T,T,T):null;
+
+ // KPI row
+ h+='<div class="kpis">';
+ h+=stat('Days since last fall',since==null?'—':since,since==null?'':since>=7?'good':since>=2?'warn':'bad',F.last7+' fall'+(F.last7===1?'':'s')+' in 7 days · '+F.last30+' in 30');
+ h+=stat('Call-offs today',co.length,coOpen?'bad':co.length?'warn':'good',coOpen?coOpen+' not covered yet':co.length?'All covered':'None');
+ h+=stat('Shower documentation',shY&&shY.docP!=null?shY.docP+'%':'—',tone(shY&&shY.docP,95,80),'Yesterday · '+(shY?shY.doc+' of '+shY.due+' scheduled':'no data'));
+ h+=stat('Charge nurse sign-off',shY&&shY.revP!=null?shY.revP+'%':'—',tone(shY&&shY.revP,95,80),'Yesterday · '+(shY?shY.rv+' of '+shY.rd+' entries':'no data'));
+ h+='</div>';
+
+ // Announcements
+ var an=B.announcements||[];
+ h+=card('Announcements',an.length?an.length+' active · each runs 7 days':'Add one from Room Rounds (last screen)',
+  an.length?an.map(function(a){return '<div class="ann">'+esc(a.body)+'<div class="m">'+esc(a.author)+' · through '+fmt(a.end,{weekday:'short',month:'short',day:'numeric'})+'</div></div>'}).join(''):'<div class="muted">No announcements today.</div>');
+
+ // Rounding + shout-outs
+ var rr=R.rounders||[],sent=R.routed_today||[],open=R.open_by_dept||[];
+ var rb='<div class="big">'+(R.rooms||0)+' <span style="font-size:15px;font-weight:600" class="muted">rooms rounded today by '+rr.length+' leader'+(rr.length===1?'':'s')+'</span></div>';
+ rb+=rr.length?'<div class="chips" style="margin-top:8px">'+rr.map(function(n){return '<span class="badge outline">'+esc(n)+'</span>'}).join('')+'</div>':'';
+ rb+='<div class="grp">Sent to departments today</div>'+(sent.length?'<table>'+sent.map(function(x){return '<tr><td>'+esc(x.dept)+'</td><td class="n">'+x.n+'</td></tr>'}).join('')+'</table>':'<div class="muted">Nothing sent yet today.</div>');
+ rb+='<div class="grp">Open rounding items</div>'+(open.length?'<table><tr><th>Department</th><th class="n">Open</th><th class="n">Overdue</th></tr>'+open.map(function(x){return '<tr><td>'+esc(x.dept)+'</td><td class="n">'+x.open+'</td><td class="n">'+(x.overdue?'<span class="badge destructive">'+x.overdue+'</span>':'0')+'</td></tr>'}).join('')+'</table>':'<div class="muted">None open.</div>');
+ var so=B.shoutouts||[];
+ var sb=so.length?so.map(function(x){return '<div class="item">⭐ '+esc(x.text)+'<div class="m">'+(x.src==='rounds'?'From rounds':'Staff shout-out')+(x.from?' · '+esc(x.from):'')+' · '+fmt(String(x.at).slice(0,10))+'</div></div>'}).join(''):'<div class="muted">No shout-outs in the last 7 days. Catch someone doing it right!</div>';
+ h+='<div class="two">'+card('Rounding results','Leader room rounds today',rb)+card('Shout-outs','Last 7 days · from rounds and the Ideas &amp; Shout Outs app',sb)+'</div>';
+
+ // Falls / staffing / showers
+ var bs=F.by_shift30||{};
+ var fb='<table><tr><td>Last 7 days</td><td class="n"><b>'+(F.last7||0)+'</b></td></tr><tr><td>Last 30 days</td><td class="n"><b>'+(F.last30||0)+'</b></td></tr><tr><td>With injury (30 days)</td><td class="n"><b>'+(F.injury30||0)+'</b></td></tr></table>';
+ fb+='<div class="grp">By shift (30 days)</div><div class="chips">'+['AM','PM','NOC'].map(function(k){return '<span class="badge outline">'+k+': '+(bs[k]||0)+'</span>'}).join('')+'</div>';
+ fb+='<p class="note">From the 24-hour report log. Last entry '+(F.incidents_last_entry?fmt(F.incidents_last_entry):'—')+'.</p>';
+ var shf=S.shifts||[];
+ var stb=shf.length?'<table><tr><th>Today</th><th class="n">Scheduled</th><th class="n">Filled</th><th class="n">Open</th></tr>'+shf.map(function(x){var o=x.scheduled-x.filled;return '<tr><td>'+esc(POS[x.position]||x.position)+'</td><td class="n">'+x.scheduled+'</td><td class="n">'+x.filled+'</td><td class="n">'+(o?'<span class="badge destructive">'+o+'</span>':'0')+'</td></tr>'}).join('')+'</table>':'<div class="muted">No Veras shifts loaded for today.</div>';
+ stb+='<div class="grp">Call-offs today</div>'+(co.length?co.map(function(c){return '<div class="item">'+esc(POS[c.position]||c.position)+' · '+esc(c.shift||'')+' shift '+(c.covered?'<span class="badge success">Covered</span>':'<span class="badge destructive">Not covered</span>')+'</div>'}).join(''):'<div class="muted">No call-offs today.</div>');
+ stb+='<p class="note">'+(S.calloffs7||0)+' call-offs in the last 7 days. From Veras, loaded '+(S.veras_loaded?new Date(S.veras_loaded).toLocaleString('en-US',{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):'—')+'.</p>';
+ var swb;
+ if(!D.logs)swb='<div class="muted">Shower log could not load.</div>';
+ else{
+  swb='<div class="grp" style="margin-top:0">CNA documentation</div><table>'+
+   '<tr><td style="width:40%">Yesterday</td><td>'+meter(shY.docP,95,80)+'</td></tr>'+
+   '<tr><td>Last 7 days</td><td>'+meter(shW.docP,95,80)+'</td></tr>'+
+   '<tr><td>Today so far</td><td class="muted">'+shT.doc+' documented</td></tr></table>';
+  swb+='<div class="grp">Charge nurse sign-off</div><table>'+
+   '<tr><td style="width:40%">Yesterday</td><td>'+meter(shY.revP,95,80)+'</td></tr>'+
+   '<tr><td>Last 7 days</td><td>'+meter(shW.revP,95,80)+'</td></tr></table>';
+  swb+='<p class="note">Documentation = scheduled showers with a Shower Sheet entry (shower, bed bath, refused or empty bed). Sign-off = entries reviewed by the charge nurse, not counting empty beds or today. Target 95%.</p>';
+ }
+ h+='<div class="three">'+card('Falls','Count only',fb)+card('Staffing &amp; call-offs','Veras schedule for today',stb)+card('Shower completion','Shower Sheet',swb)+'</div>';
+
+ // Inservices + survey readiness
+ var I=B.inservices||{},up=I.upcoming||[],rc=I.recent||[];
+ var ib='<div class="grp" style="margin-top:0">Coming up</div>'+(up.length?up.map(function(x){return '<div class="item"><b>'+esc(x.title)+'</b><div class="m">'+fmt(x.date,{weekday:'short',month:'short',day:'numeric'})+'</div></div>'}).join(''):'<div class="muted">Nothing scheduled.</div>');
+ ib+='<div class="grp">Recent completion</div>'+(rc.length?'<table>'+rc.map(function(x){var p=pct(x.done,x.total);return '<tr><td>'+esc(x.title)+'<div class="muted" style="font-size:11.5px">Sent '+fmt(x.date)+' · '+x.done+' of '+x.total+'</div></td><td style="width:42%">'+meter(p,90,70)+'</td></tr>'}).join('')+'</table>':'<div class="muted">No recent in-services.</div>');
+ var SV=B.survey||{},last=SV.last_standard,mo=last?Math.round(daysBetween(last,T)/30.44*10)/10:null;
+ var limD=last?(function(){var d=parse(last);d.setMonth(d.getMonth()+15);return ymd(d)})():null;
+ var pa=SV.pathway30||{};
+ var vb='<div class="big">'+(mo==null?'—':mo)+' <span style="font-size:15px;font-weight:600" class="muted">months since our last standard survey ('+(last?fmt(last,{month:'short',day:'numeric',year:'numeric'}):'—')+')</span></div>';
+ vb+='<p class="note" style="margin-top:4px">'+(mo!=null&&mo>=9?'<span class="badge warning">In the survey window</span> ':'')+'Federal rules require a standard survey within 15 months (by '+(limD?fmt(limD,{month:'long',day:'numeric',year:'numeric'}):'—')+') and a 12-month statewide average (42 CFR 488.308). Surveyors can walk in any day.</p>';
+ vb+='<div class="grp">Clinical pathway audits (30 days)</div>'+(pa.audits?'<div>'+pa.audits+' audit'+(pa.audits===1?'':'s')+' · average score '+(pa.avg_score==null?'—':pa.avg_score+'%')+'</div>'+((pa.flagged||[]).length?'<div class="chips" style="margin-top:6px">'+pa.flagged.map(function(t){return '<span class="badge destructive">'+esc(t)+'</span>'}).join('')+'</div>':''):'<div class="muted">No pathway audits logged in the last 30 days.</div>');
+ vb+='<div class="grp">Our focus tags (Feb 2026 survey)</div><table>'+FOCUS_TAGS.map(function(t){return '<tr><td style="width:60px"><b>'+t[0]+'</b></td><td>'+t[1]+'</td></tr>'}).join('')+'</table>';
+ h+='<div class="two">'+card('Upcoming in-services','DSD calendar and quiz completion',ib)+card('Survey readiness','',vb)+'</div>';
+
+ h+='<p class="note">Live from Supabase · loaded '+new Date().toLocaleTimeString('en-US',{hour:'numeric',minute:'2-digit'})+' · <a href="#" id="reload">Refresh</a>. Shared with all staff: counts only, no resident names or rooms, no names on call-offs.</p>';
+ document.getElementById('app').innerHTML=h;
+ document.getElementById('reload').onclick=function(e){e.preventDefault();go()};
+ if(window.lucide)lucide.createIcons();
+}
+function go(){load().then(render).catch(function(e){document.getElementById('app').innerHTML='<div class="err">Could not load the huddle board: '+esc(e.message)+'</div>'})}
+go();
+setInterval(go,5*60*1000);
+</script>
+</body>
+</html>

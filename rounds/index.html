@@ -114,6 +114,15 @@ textarea{resize:vertical;min-height:70px}
 .checklist-item .item-text{font-size:14px;font-weight:500}
 /* YES/NO CHECKLIST ROWS */
 .yn-wrap{margin-bottom:8px}
+.huddle-box{margin-top:16px;padding:14px;background:#fff8ec;border:1px solid #f5d9a8;border-radius:8px;margin-bottom:12px}.huddle-box label{font-weight:600;display:block}
+.auto-box{background:#f5f8fc;border:1px solid var(--border);border-radius:10px;padding:12px;margin-bottom:14px}.auto-head{font-weight:700;color:var(--primary);margin-bottom:2px}.auto-sub{font-size:12.5px;color:var(--text-light);margin-bottom:8px}.auto-row{background:#fff;border:1px solid var(--border);border-radius:8px;padding:9px 10px;margin-top:8px}.auto-row.off{opacity:.5}.auto-row.off .auto-t{text-decoration:line-through}.auto-t{font-size:14px;margin-bottom:6px}.auto-ctl{display:flex;gap:6px;align-items:center}.auto-ctl select{flex:1;min-width:0;padding:7px;font-size:13px}.auto-pri{padding:7px 12px;border:1.5px solid var(--border);border-radius:6px;background:#fff;font-weight:600;font-size:13px;cursor:pointer}.auto-pri.hi{background:#fdecea;border-color:var(--danger);color:var(--danger)}.auto-x{padding:7px 10px;border:none;background:none;color:#c0392b;font-size:13px;cursor:pointer}
+.role-pick{display:flex;flex-wrap:wrap;gap:6px}.role-btn{padding:9px 14px;border:1.5px solid var(--border,#d6dbe3);border-radius:8px;background:#fff;font-size:14px;font-weight:600;cursor:pointer}.role-btn.on{background:var(--primary);border-color:var(--primary);color:#fff}.staff-box{border:1px solid var(--border,#d6dbe3);border-radius:10px;padding:12px;margin-bottom:12px}.staff-head{display:flex;justify-content:space-between;align-items:center;font-weight:700;margin-bottom:8px}.staff-rm{background:none;border:none;color:#c0392b;font-size:13px;cursor:pointer}
+.photo-strip{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-top:8px}
+.photo-strip .ph{position:relative;width:72px;height:72px;border-radius:8px;overflow:hidden;border:1px solid var(--border,#ddd);background:#f4f4f4}
+.photo-strip .ph img{width:100%;height:100%;object-fit:cover}
+.photo-strip .ph-x{position:absolute;top:2px;right:2px;width:22px;height:22px;border-radius:50%;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:14px;line-height:22px;padding:0;cursor:pointer}
+.photo-strip .addph{display:inline-flex;align-items:center;gap:6px;padding:8px 12px;border:1.5px dashed var(--border,#bbb);border-radius:8px;font-size:13px;font-weight:600;cursor:pointer;background:#fff}
+.photo-strip .ph-hint{font-size:11px;color:var(--text-light,#777)}
 .yn-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 12px;border:2px solid var(--border);border-radius:8px;background:#fff;transition:.2s}
 .yn-item .item-text{font-size:14px;font-weight:500;flex:1}
 .yn-item.ok{border-color:var(--success);background:#f0faf5}
@@ -227,10 +236,10 @@ function auditRoomForDate(dateStr){
  for(var i=order.length-1;i>0;i--){var j=Math.floor(rng()*(i+1));var t=order[i];order[i]=order[j];order[j]=t}
  return order[days%n];
 }
-var DEPTS=["CNA Care","Nursing","Dietary","Maintenance/EVS","Activities","Social Services","Admissions","HR","Business Office","Rehab","Administration","MDS","DSD/IP"];
+var DEPTS=["CNA Care","Nursing","Respiratory","Dietary","Maintenance/EVS","Activities","Social Services","Admissions","HR","Business Office","Rehab","Administration","MDS","DSD/IP"];
 // CNA care issues go to Yessi (DSD/IP), not the DON; licensed-nurse items stay with Nursing (Donna)
-var DEPT_ROUTE={'CNA Care':'DSD/IP'};
-var DEPT_LABEL={'CNA Care':'CNA Care (showers, ADLs, linens) - Yessi','Nursing':'Nursing - licensed nurse items - Donna'};
+var DEPT_ROUTE={'CNA Care':'DSD/IP','Respiratory':'Savanna'};
+var DEPT_LABEL={'CNA Care':'CNA Care (showers, ADLs, linens) - Yessi','Nursing':'Nursing - licensed nurse items - Donna','Respiratory':'Respiratory (O2) - Savanna'};
 var APPS_SCRIPT_URL='https://script.google.com/macros/s/AKfycbwTJb1q-fSB42x_3iX06KBIK_tZ3D-MM162gV3D_ht-6EXrN7ScaO6Zx0OyS86Zi__X6A/exec';
 // -- SUPABASE CLIENT --
 var SUPABASE_URL='https://pmnudshutxwidxdtouqj.supabase.co';
@@ -376,8 +385,10 @@ function getRoundingStats(date){
  }
  if(r.staff&&r.staff.concerns==='yes')staffConcerns.push({room:r.roomNumber,detail:r.staff.concernDetails});
  if(r.staff&&r.staff.engaged==='no')staffConcerns.push({room:r.roomNumber,detail:'Staff not engaged'});
- if(r.staff&&r.staff.haveNeeds==='no')staffConcerns.push({room:r.roomNumber,detail:'Staff needs not met'+(r.staff.barriers?' - '+r.staff.barriers:'')});
- if(r.staff&&r.staff.barriers&&(!r.staff||r.staff.haveNeeds!=='no'))staffConcerns.push({room:r.roomNumber,detail:'Barriers: '+r.staff.barriers});
+ (r.staff?(r.staff.list||[r.staff]):[]).forEach(function(p){var who=p.role?p.role+': ':'';
+ if(p.haveNeeds==='no')staffConcerns.push({room:r.roomNumber,detail:who+'Staff needs not met'+(p.needs?' - '+p.needs:'')});
+ if(p.barriers)staffConcerns.push({room:r.roomNumber,detail:who+'Barriers: '+p.barriers});
+ });
  (r.actions||[]).forEach(function(a){if(a.description)actions.push(Object.assign({room:r.roomNumber},a))});
  });
  return{dr:dr,names:names,assigned:assigned,missing:missing,comp:comp,envIssues:envIssues,resConcerns:resConcerns,staffConcerns:staffConcerns,actions:actions,rounded:assigned.length-missing.length};
@@ -463,7 +474,9 @@ var ROOM_GROUPS=[
  {label:'North Wing',rooms:['8','9','10','18']},
  {label:'West Wing',rooms:['11','12','14','15','16']}
 ];
-var ROOM_ENV_ITEMS=['Room clean and free of odor','Bathroom clean and stocked','No safety hazards','Temperature comfortable','Name on door correct'];
+var ROOM_ENV_ITEMS=['Room clean and free of odor','Bathroom clean and stocked','Room free of safety hazards','Temperature comfortable','Name on door correct','Trash not overflowing','Hand sanitizer dispenser working','Clear path to bathroom'];
+// Room-level answers are 'yes' / 'no' / '' (unanswered). Every item needs an answer; every 'no' needs a description. Photos optional (bucket rounding-photos).
+var PHOTO_BUCKET='rounding-photos',MAX_PHOTOS=3,photoPreview={},photoUploading=0;
 var BED_ENV_ITEMS=['Call light within reach','Personal items accessible','Bed in lowest position, brakes locked'];
 var O2_DATING_ITEM='O2 tubing dated within 7 days';
 var FOLEY_ITEM='Foley catheter privacy bag is covered';
@@ -477,15 +490,17 @@ function msSignOut(){try{if(window.MS&&MS.identity)MS.identity.clear()}catch(e){
 function resetForm(keepName){
  formState={step:0,submitted:false,name:keepName||msLeader(ROSTER.map(function(x){return x.name}))||'',room:'',date:today(),
  selectedBeds:[],
- envRoom:ROOM_ENV_ITEMS.map(function(){return false}),
+ envRoom:ROOM_ENV_ITEMS.map(function(){return ''}),
+ envRoomIssues:ROOM_ENV_ITEMS.map(function(){return ''}),
+ envRoomPhotos:ROOM_ENV_ITEMS.map(function(){return []}),
  envBeds:{},
  envNotes:'',
  envActiveBedTab:0,
  residents:{},
  resActiveBedTab:0,
- staff:{spoke:'',name:'',haveNeeds:'',barriers:'',recognition:''},
+ staff:{spoke:'',list:[newStaff()],recogYN:'',recogWho:'',recogRole:'',recognition:''},
  needsAction:'',actions:[{description:'',priority:'',department:''}],
- showSecondAction:false,
+ showSecondAction:false,autoActions:[],announceYN:'',announce:'',announceStart:'today',
  overallFeel:'',
  notes:''
  };
@@ -501,8 +516,8 @@ function getSelectedBeds(f){
 function initBedData(f){
  var beds=getSelectedBeds(f);
  beds.forEach(function(b){
- if(!f.envBeds[b])f.envBeds[b]={items:BED_ENV_ITEMS.map(function(){return ''}),issues:BED_ENV_ITEMS.map(function(){return ''}),other:'',allOk:false,o2InUse:'',o2Dated:'',o2Issue:'',foleyInUse:'',foleyCovered:'',foleyIssue:'',lalInUse:'',lalOk:'',lalIssue:''};
- if(!f.residents[b])f.residents[b]={spoke:'',noReason:'',mood:'',concerns:CONCERN_ITEMS.map(function(){return false}),quote:'',asked:'',done:false};
+ if(!f.envBeds[b])f.envBeds[b]={items:BED_ENV_ITEMS.map(function(){return ''}),issues:BED_ENV_ITEMS.map(function(){return ''}),other:'',allOk:false,o2InUse:'',o2Dated:'',o2Issue:'',foleyInUse:'',foleyCovered:'',foleyIssue:'',lalInUse:'',lalOk:'',lalIssue:'',photos:{}};
+ if(!f.residents[b])f.residents[b]={spoke:'',noReason:'',mood:'',concerns:CONCERN_ITEMS.map(function(){return false}),noConcerns:false,otherOn:false,other:'',quote:'',asked:'',request:'',empty:false,done:false};
  });
 }
 // Mini toggle helper
@@ -523,15 +538,163 @@ function chk(checked,label,onClick,extraClass){
  );
 }
 // Yes/No checklist row: label + Yes/No buttons; "No" reveals an issue text box
-function ynRow(val,label,setter,issueVal,onIssue){
+function ynRow(val,label,setter,issueVal,onIssue,extra){
  return h('div',{className:'yn-wrap'},
  h('div',{className:'yn-item'+(val==='yes'?' ok':val==='no'?' bad':'')},
  h('div',{className:'item-text'},label),
  h('div',{className:'mini-toggle'},
  h('button',{className:'mbtn'+(val==='yes'?' sy':''),onClick:function(){setter('yes');render()}},'Yes'),
  h('button',{className:'mbtn'+(val==='no'?' sn':''),onClick:function(){setter('no');render()}},'No'))),
- val==='no'?h('textarea',{className:'yn-issue',placeholder:'Describe the issue...',value:issueVal||'',rows:'2',onInput:onIssue}):null
+ val==='no'?h('textarea',{className:'yn-issue',placeholder:'Describe the issue...',value:issueVal||'',rows:'2',onInput:onIssue}):null,
+ val==='no'&&extra?extra:null
  );
+}
+// ---- Photos for room items marked No (private bucket rounding-photos; paths saved on the environment observation) ----
+function resizePhoto(file){
+ return new Promise(function(res,rej){
+ var u=URL.createObjectURL(file),img=new Image();
+ img.onload=function(){var m=1600,w=img.width,hh=img.height,k=Math.min(1,m/Math.max(w,hh));
+ var c=document.createElement('canvas');c.width=Math.round(w*k);c.height=Math.round(hh*k);
+ c.getContext('2d').drawImage(img,0,0,c.width,c.height);URL.revokeObjectURL(u);
+ c.toBlob(function(b){b?res(b):rej(new Error('Could not read photo'))},'image/jpeg',0.82)};
+ img.onerror=function(){URL.revokeObjectURL(u);rej(new Error('Could not read photo'))};
+ img.src=u;
+ });
+}
+// Photo lists are plain arrays held in the form state (room item or bed item); helpers mutate them in place.
+async function addPhotos(arr,input){
+ var f=formState,files=Array.prototype.slice.call(input.files||[]);input.value='';
+ var room=MAX_PHOTOS-arr.length;
+ if(files.length>room){showToast('Only '+room+' more photo'+(room===1?'':'s')+' for this item');files=files.slice(0,Math.max(room,0))}
+ if(!files.length)return;
+ if(!sb){showToast('Photos need a connection — describe the issue instead');return}
+ photoUploading+=files.length;render();
+ await Promise.all(files.map(async function(file){
+ try{
+ var blob=await resizePhoto(file);
+ var path=f.date+'/room-'+f.room+'/'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)+'.jpg';
+ var r=await sb.storage.from(PHOTO_BUCKET).upload(path,blob,{contentType:'image/jpeg',upsert:false});
+ if(r.error)throw r.error;
+ photoPreview[path]=URL.createObjectURL(blob);
+ arr.push(path);
+ }catch(e){showToast('Photo upload failed — try again')}
+ }));
+ photoUploading-=files.length;render();
+}
+function removePhoto(arr,k){
+ var path=arr[k];arr.splice(k,1);render();
+ if(sb&&path)sb.storage.from(PHOTO_BUCKET).remove([path]).catch(function(){});
+}
+function photoStrip(arr){
+ return h('div',{className:'photo-strip'},
+ arr.map(function(p,k){return h('div',{className:'ph'},
+ h('img',{src:photoPreview[p]||'',alt:'Photo '+(k+1)}),
+ h('button',{className:'ph-x',title:'Remove photo',onClick:function(){removePhoto(arr,k)}},'×'))}),
+ arr.length<MAX_PHOTOS?h('label',{className:'addph'},'📷 Add photo',
+ h('input',{type:'file',accept:'image/*',capture:'environment',style:{display:'none'},onChange:function(e){addPhotos(arr,e.target)}})):null,
+ photoUploading?h('span',{className:'ph-hint'},'Uploading…'):null,
+ h('div',{className:'ph-hint',style:{width:'100%'}},'Optional. Room and equipment only — no residents, faces, or name labels.')
+ );
+}
+function roomPhotoStrip(i){return photoStrip(formState.envRoomPhotos[i])}
+// Bed photo list for one item key (i0..i2, o2, foley, lal)
+function bedPhotos(bd,key){bd.photos=bd.photos||{};return bd.photos[key]=bd.photos[key]||[]}
+// ---- Step 4: Staff Check-In (one or more staff members per round) ----
+var STAFF_ROLES=['CNA','LVN','RN','Housekeeping','Dietary','Therapy','Other'];
+function newStaff(){return{name:'',role:'',haveNeeds:'',needs:'',needPhotos:[],barrierYN:'',barriers:'',barrierPhotos:[]}}
+function staffProblem(f){
+ var s=f.staff;
+ if(!s.spoke)return 'Answer: did you speak with a staff member?';
+ if(s.spoke==='yes'){
+ for(var i=0;i<s.list.length;i++){
+ var p=s.list[i],pre=s.list.length>1?'Staff member '+(i+1)+': ':'Staff member: ';
+ if(!p.name.trim())return pre+'enter their first name';
+ if(!p.role)return pre+'pick their role';
+ if(!p.haveNeeds)return pre+'answer "Do they have what they need?"';
+ if(p.haveNeeds==='no'&&!p.needs.trim())return pre+'describe what they need';
+ if(!p.barrierYN)return pre+'answer "Any barriers or frustrations?"';
+ if(p.barrierYN==='yes'&&!p.barriers.trim())return pre+'describe the barrier';
+ }
+ }
+ if(!s.recogYN)return 'Answer: does anyone deserve recognition today?';
+ if(s.recogYN==='yes'&&(!s.recogWho.trim()||!s.recogRole||!s.recognition.trim()))return 'Recognition: enter who, their role, and what they did';
+ if(photoUploading)return 'Wait for the photo to finish uploading';
+ return '';
+}
+// ---- Auto-routing (12/4/26): every finding becomes a My Work item for the owning department ----
+// Rounder can change department/priority or remove each one on the Follow-Up step.
+var ROOM_ROUTE=[['Maintenance/EVS','normal'],['Maintenance/EVS','normal'],['Maintenance/EVS','high'],['Maintenance/EVS','normal'],['Admissions','normal'],['Maintenance/EVS','normal'],['Maintenance/EVS','normal'],['Maintenance/EVS','high']];
+var BED_ROUTE=[['CNA Care','high'],['CNA Care','normal'],['CNA Care','high']];
+var CONCERN_ROUTE={'Meals / food quality':['Dietary','normal'],'Pain management':['Nursing','high'],'Call light response time':['CNA Care','normal'],'Noise / sleep disruption':['Social Services','normal'],'Feeling lonely or bored':['Activities','normal'],'Staff attitude or communication':['Administration','normal'],'Cleanliness / laundry':['Maintenance/EVS','normal']};
+var STAFF_ROUTE={CNA:'Nursing',LVN:'Nursing',RN:'Nursing',Housekeeping:'Maintenance/EVS',Dietary:'Dietary',Therapy:'Rehab',Other:'Administration'};
+function autoFindings(f){
+ var out=[],room='Room '+f.room;
+ var add=function(key,base,detail,dr){out.push({key:key,base:base,detail:(detail||'').trim(),department:dr[0],priority:dr[1],removed:false})};
+ ROOM_ENV_ITEMS.forEach(function(it,i){if(f.envRoom[i]==='no')add('r'+i,room+': '+it+' - NO',f.envRoomIssues[i],ROOM_ROUTE[i])});
+ getSelectedBeds(f).forEach(function(b){
+ var bd=f.envBeds[b]||{},rd=f.residents[b]||{},where=room+(b!=='Private'?' Bed '+b:'');
+ if(rd.empty){if((bd.other||'').trim())add(b+'empty',where+': Empty bed area issue',bd.other,['Maintenance/EVS','normal']);return}
+ BED_ENV_ITEMS.forEach(function(it,i){if((bd.items||[])[i]==='no')add(b+'i'+i,where+': '+it+' - NO',(bd.issues||[])[i],BED_ROUTE[i])});
+ if(bd.o2InUse==='yes'&&bd.o2Dated==='no')add(b+'o2',where+': '+O2_DATING_ITEM+' - NO',bd.o2Issue,['Respiratory','high']);
+ if(bd.foleyInUse==='yes'&&bd.foleyCovered==='no')add(b+'fol',where+': '+FOLEY_ITEM+' - NO',bd.foleyIssue,['CNA Care','high']);
+ if(rd.spoke==='yes'){
+ var nC=(rd.concerns||[]).filter(Boolean).length+(rd.otherOn?1:0);
+ CONCERN_ITEMS.forEach(function(c,i){if((rd.concerns||[])[i])add(b+'c'+i,where+': Resident concern - '+c,nC===1?rd.quote:'',CONCERN_ROUTE[c]||['Social Services','normal'])});
+ if(rd.otherOn&&(rd.other||'').trim())add(b+'co',where+': Resident concern - other',rd.other,['Social Services','normal']);
+ if(rd.mood==='Poor')add(b+'mood',where+': Resident mood poor','',['Social Services','normal']);
+ if(rd.asked==='yes'&&(rd.request||'').trim())add(b+'req',where+': Resident request',rd.request,['Social Services','normal']);
+ }
+ });
+ if(f.staff.spoke==='yes')f.staff.list.forEach(function(p,i){
+ var d=STAFF_ROUTE[p.role]||'Administration';
+ if(p.haveNeeds==='no')add('sn'+i,room+': '+p.role+' needs - '+p.name.trim(),p.needs,[d,'normal']);
+ if(p.barrierYN==='yes')add('sb'+i,room+': '+p.role+' barrier - '+p.name.trim(),p.barriers,[d,'normal']);
+ });
+ return out;
+}
+function refreshAutoActions(f){
+ var prev={};(f.autoActions||[]).forEach(function(a){prev[a.key+'|'+a.base]=a});
+ f.autoActions=autoFindings(f).map(function(a){var o=prev[a.key+'|'+a.base];if(o){a.department=o.department;a.priority=o.priority;a.removed=o.removed}return a});
+}
+function autoTitle(a){return a.base+(a.detail?' ('+a.detail+')':'')}
+function roleRow(val,setter){
+ return h('div',{className:'role-pick'},STAFF_ROLES.map(function(r){return h('button',{className:'role-btn'+(val===r?' on':''),onClick:function(){setter(r);render()}},r)}));
+}
+// Step 3: what is still missing for one bed ('' = complete)
+function bedProblem(f,b){
+ var bd=f.envBeds[b]||{items:[]},rd=f.residents[b]||{};
+ if(rd.empty)return '';
+ var miss=function(v){return v!=='yes'&&v!=='no'},blank=function(t){return !(t||'').trim()};
+ if(bd.items.some(miss))return 'answer every bed environment item';
+ if(bd.items.some(function(v,i){return v==='no'&&blank((bd.issues||[])[i])}))return 'describe each bed item marked No';
+ if(miss(bd.o2InUse))return 'answer the O2 question';
+ if(bd.o2InUse==='yes'&&miss(bd.o2Dated))return 'answer whether the O2 tubing is dated';
+ if(bd.o2InUse==='yes'&&bd.o2Dated==='no'&&blank(bd.o2Issue))return 'describe the O2 tubing issue';
+ if(miss(bd.foleyInUse))return 'answer the Foley question';
+ if(bd.foleyInUse==='yes'&&miss(bd.foleyCovered))return 'answer whether the Foley bag is covered';
+ if(bd.foleyInUse==='yes'&&bd.foleyCovered==='no'&&blank(bd.foleyIssue))return 'describe the Foley issue';
+ if(miss(bd.lalInUse))return 'answer the LAL mattress question';
+ if(bd.lalInUse==='yes'&&miss(bd.lalOk))return 'answer whether the LAL setting matches';
+ if(bd.lalInUse==='yes'&&bd.lalOk==='no'&&blank(bd.lalIssue))return 'note the LAL pump setting and card weight';
+ if(miss(rd.spoke))return 'answer whether you spoke with the resident';
+ if(rd.spoke==='no'&&blank(rd.noReason))return 'give the reason you could not speak with the resident';
+ if(rd.spoke==='yes'){
+ if(!rd.mood)return "pick the resident's mood";
+ var anyC=(rd.concerns||[]).some(function(x){return x})||rd.otherOn;
+ if(!anyC&&!rd.noConcerns)return 'tap the concerns, or No concerns';
+ if(rd.otherOn&&blank(rd.other))return 'describe the other concern';
+ if(miss(rd.asked))return 'answer whether you asked if they need anything';
+ }
+ return '';
+}
+// Step 2 is complete when every room item is answered and every No has a description.
+function roomStepProblem(f){
+ var un=f.envRoom.filter(function(v){return v!=='yes'&&v!=='no'}).length;
+ if(un)return 'Answer Yes or No for '+un+' more room item'+(un===1?'':'s');
+ var nd=f.envRoom.filter(function(v,i){return v==='no'&&!(f.envRoomIssues[i]||'').trim()}).length;
+ if(nd)return 'Describe the issue for each item marked No';
+ if(photoUploading)return 'Wait for the photo to finish uploading';
+ return '';
 }
 function renderRoundsForm(){
  if(!formState)resetForm();
@@ -621,16 +784,17 @@ function renderRoundsForm(){
  });
  // -- STEP 2: Room Assessment (room-level conditions) --
  steps.push(function(){
- var allRoomOk=f.envRoom.every(function(x){return x});
+ var allRoomOk=f.envRoom.every(function(x){return x==='yes'});
  return h('div',{className:'card'},
  h('div',{className:'section-header'},'Room Assessment'),
  h('div',{className:'section-desc'},'Room '+f.room+': Overall room condition — scan the room before approaching beds.'),
  h('div',{className:'env-block env-block-room'},
  h('div',{className:'env-block-label'},'Room Condition'),
  chk(allRoomOk,'Room all clear — everything looks good',function(){
- var newVal=!allRoomOk;f.envRoom=f.envRoom.map(function(){return newVal});
+ var newVal=allRoomOk?'':'yes';
+ f.envRoom.forEach(function(v,i){if(newVal==='yes'&&v==='no'&&((f.envRoomIssues[i]||'').trim()||f.envRoomPhotos[i].length))return;f.envRoom[i]=newVal});
  },'all-good-btn'),
- ROOM_ENV_ITEMS.map(function(item,i){return chk(f.envRoom[i],item,function(){f.envRoom[i]=!f.envRoom[i]})})
+ ROOM_ENV_ITEMS.map(function(item,i){return ynRow(f.envRoom[i],item,function(v){f.envRoom[i]=v;if(v==='yes')f.envRoomIssues[i]=''},f.envRoomIssues[i],function(e){f.envRoomIssues[i]=e.target.value},roomPhotoStrip(i))})
  ),
  h('div',{className:'field',style:{marginTop:'12px'}},h('label',null,'Room Notes'),
  h('textarea',{placeholder:'Any room-level issues or observations...',value:f.envNotes,rows:'2',onInput:function(e){f.envNotes=e.target.value}}))
@@ -649,9 +813,7 @@ function renderRoundsForm(){
  if(!singleBed){
  bedTabs=h('div',{className:'bed-tabs'},
  beds.map(function(b,i){
- var bd=f.envBeds[b]||{items:[],allOk:false};
- var r=f.residents[b]||{};
- var isDone=(bd.allOk||(bd.items.length>0&&bd.items.every(function(x){return x})))&&r.spoke;
+ var isDone=!bedProblem(f,b);
  return h('button',{
  className:'bed-tab'+(i===f.envActiveBedTab?' active':'')+(isDone?' done':''),
  onClick:function(){f.envActiveBedTab=i;render()}
@@ -710,23 +872,23 @@ function renderRoundsForm(){
  var envSection=h('div',{className:'env-block env-block-bed'},
  h('div',{className:'env-block-label'},'Bed Environment'),
  chk(bedData.allOk,'All items OK',allOkHandler,'all-good-btn'),
- BED_ENV_ITEMS.map(function(item,i){return ynRow(bedData.items[i],item,function(v){itemHandler(i,v)},bedData.issues[i],function(e){f.envBeds[activeBed].issues[i]=e.target.value})}),
+ BED_ENV_ITEMS.map(function(item,i){return ynRow(bedData.items[i],item,function(v){itemHandler(i,v)},bedData.issues[i],function(e){f.envBeds[activeBed].issues[i]=e.target.value},photoStrip(bedPhotos(bedData,'i'+i)))}),
  h('div',{style:{marginTop:'10px',paddingTop:'10px',borderTop:'1px solid var(--navy-200)'}},
  h('div',{style:{fontSize:'13px',fontWeight:'600',marginBottom:'6px'}},'Is this resident on O2?'),
  mt(bedData.o2InUse,o2InUseHandler),
- bedData.o2InUse==='yes'?h('div',{style:{marginTop:'8px'}},ynRow(bedData.o2Dated,O2_DATING_ITEM,o2DatedHandler,bedData.o2Issue,function(e){f.envBeds[activeBed].o2Issue=e.target.value})):null
+ bedData.o2InUse==='yes'?h('div',{style:{marginTop:'8px'}},ynRow(bedData.o2Dated,O2_DATING_ITEM,o2DatedHandler,bedData.o2Issue,function(e){f.envBeds[activeBed].o2Issue=e.target.value},photoStrip(bedPhotos(bedData,'o2')))):null
  ),
  h('div',{style:{marginTop:'10px',paddingTop:'10px',borderTop:'1px solid var(--navy-200)'}},
  h('div',{style:{fontSize:'13px',fontWeight:'600',marginBottom:'6px'}},'Does this resident have a Foley catheter?'),
  mt(bedData.foleyInUse,foleyInUseHandler),
- bedData.foleyInUse==='yes'?h('div',{style:{marginTop:'8px'}},ynRow(bedData.foleyCovered,FOLEY_ITEM,foleyCoveredHandler,bedData.foleyIssue,function(e){f.envBeds[activeBed].foleyIssue=e.target.value})):null
+ bedData.foleyInUse==='yes'?h('div',{style:{marginTop:'8px'}},ynRow(bedData.foleyCovered,FOLEY_ITEM,foleyCoveredHandler,bedData.foleyIssue,function(e){f.envBeds[activeBed].foleyIssue=e.target.value},photoStrip(bedPhotos(bedData,'foley')))):null
  ),
  h('div',{style:{marginTop:'10px',paddingTop:'10px',borderTop:'1px solid var(--navy-200)'}},
  h('div',{style:{fontSize:'13px',fontWeight:'600',marginBottom:'6px'}},'Is this resident on a low air loss (LAL) mattress?'),
  mt(bedData.lalInUse,lalInUseHandler),
  bedData.lalInUse==='yes'?h('div',{style:{marginTop:'8px'}},
  h('div',{style:{fontSize:'12px',color:'var(--text-light)',marginBottom:'6px'}},'Compare the weight setting on the pump to the weight card posted on the pump or headboard. No card posted, pump off, or setting does not match = No.'),
- ynRow(bedData.lalOk,LAL_SETTING_ITEM,lalOkHandler,bedData.lalIssue,function(e){f.envBeds[activeBed].lalIssue=e.target.value}),
+ ynRow(bedData.lalOk,LAL_SETTING_ITEM,lalOkHandler,bedData.lalIssue,function(e){f.envBeds[activeBed].lalIssue=e.target.value},photoStrip(bedPhotos(bedData,'lal'))),
  bedData.lalOk==='no'?h('div',{style:{fontSize:'12px',color:'#c0392b',marginTop:'4px'}},'Note the pump setting and the card weight (e.g., "pump 150 / card 220" or "no card"). Nursing gets a same-day action item and the DON is emailed on submit.'):null
  ):null
  ),
@@ -758,19 +920,25 @@ function renderRoundsForm(){
  ));
  resEls.push(h('div',{className:'field'},h('label',null,'Any concerns expressed about...'),
  h('div',{style:{fontSize:'12px',color:'var(--text-light)',marginBottom:'6px'}},'Tap all that apply'),
+ h('div',{className:'checklist-item all-good-btn'+(rd.noConcerns?' checked':''),onClick:function(){rd.noConcerns=!rd.noConcerns;if(rd.noConcerns){rd.concerns=rd.concerns.map(function(){return false});rd.otherOn=false;rd.other=''}render()}},
+ h('div',{className:'check-icon'},CHK_MARK),h('div',{className:'item-text'},'No concerns')),
  CONCERN_ITEMS.map(function(item,i){
- return h('div',{className:'concern-item'+(rd.concerns[i]?' checked':''),onClick:function(){rd.concerns[i]=!rd.concerns[i];render()}},
+ return h('div',{className:'concern-item'+(rd.concerns[i]?' checked':''),onClick:function(){rd.concerns[i]=!rd.concerns[i];if(rd.concerns[i])rd.noConcerns=false;render()}},
  h('div',{className:'check-icon'},CHK_MARK),
  h('div',{className:'item-text'},item)
  )
- })
+ }),
+ h('div',{className:'concern-item'+(rd.otherOn?' checked':''),onClick:function(){rd.otherOn=!rd.otherOn;if(rd.otherOn)rd.noConcerns=false;else rd.other='';render()}},
+ h('div',{className:'check-icon'},CHK_MARK),h('div',{className:'item-text'},'Other')),
+ rd.otherOn?h('textarea',{className:'yn-issue',placeholder:'Describe the concern...',value:rd.other||'',rows:'2',onInput:function(e){rd.other=e.target.value}}):null
  ));
  resEls.push(h('div',{className:'field'},h('label',null,'In the resident\'s own words, what\'s on their mind?'),
  h('div',{style:{fontSize:'12px',color:'var(--text-light)',marginBottom:'6px'}},'Direct quote - capture the voice of the customer'),
  h('textarea',{placeholder:'e.g., "I wish someone would walk me outside more often"',value:rd.quote,rows:'2',onInput:function(e){rd.quote=e.target.value}})
  ));
  resEls.push(h('div',{className:'field'},h('label',null,'Did you ask: "Is there anything I can do for you right now?"'),
- bt(rd.asked,function(v){rd.asked=v})
+ bt(rd.asked,function(v){rd.asked=v;if(v!=='yes')rd.request=''}),
+ rd.asked==='yes'?h('textarea',{style:{marginTop:'8px'},placeholder:'What did they ask for? (leave blank if nothing)',value:rd.request||'',rows:'2',onInput:function(e){rd.request=e.target.value}}):null
  ));
  }
  var resSection=h('div',{className:'env-block env-block-room',style:{marginTop:'14px'}},
@@ -782,8 +950,18 @@ function renderRoundsForm(){
  h('div',{className:'section-desc'},'Room '+f.room+': Check the bed area, then speak with the resident.'),
  bedTabs,
  !singleBed?null:activeBed==='Private'?null:h('div',{style:{fontSize:'13px',fontWeight:'700',color:'var(--primary)',marginBottom:'10px'}},cardLabel),
- envSection,
- resSection,
+ h('div',{className:'checklist-item'+(rd.empty?' checked':''),style:{marginBottom:'10px'},onClick:function(){
+ rd.empty=!rd.empty;
+ if(rd.empty){var bd=f.envBeds[activeBed];bd.items=bd.items.map(function(){return ''});bd.issues=bd.issues.map(function(){return ''});bd.allOk=false;
+ bd.o2InUse=bd.o2Dated=bd.o2Issue=bd.foleyInUse=bd.foleyCovered=bd.foleyIssue=bd.lalInUse=bd.lalOk=bd.lalIssue='';bd.photos={};
+ rd.spoke='';rd.noReason='';rd.mood='';rd.concerns=CONCERN_ITEMS.map(function(){return false});rd.noConcerns=false;rd.otherOn=false;rd.other='';rd.quote='';rd.asked='';rd.request=''}
+ }},h('div',{className:'check-icon'},CHK_MARK),h('div',{className:'item-text'},'Bed empty — no resident in this bed')),
+ rd.empty?h('div',{className:'env-block env-block-bed'},
+ h('div',{style:{fontSize:'13px',color:'var(--text-light)',marginBottom:'8px'}},'Resident and equipment questions are skipped for an empty bed.'),
+ h('div',{style:{fontSize:'13px',fontWeight:'600',marginBottom:'6px'}},'Any issue with this bed area?'),
+ h('textarea',{placeholder:'Anything to fix before the next admission (optional)...',value:bedData.other||'',rows:'2',onInput:function(e){f.envBeds[activeBed].other=e.target.value}})
+ ):envSection,
+ rd.empty?null:resSection,
  !singleBed?h('div',{style:{textAlign:'center',marginTop:'12px',fontSize:'12px',color:'var(--text-light)'}},'Tap each bed tab to complete that bed\'s assessment.'):null
  );
  });
@@ -797,15 +975,40 @@ function renderRoundsForm(){
  bt(s.spoke,function(v){s.spoke=v},[{l:'Yes',v:'yes',c:'by'},{l:'No - Nobody nearby',v:'no',c:'bn'}]))
  ];
  if(s.spoke==='yes'){
- els.push(h('div',{className:'field'},h('label',null,'Staff member\'s first name'),
- h('input',{type:'text',placeholder:'First name...',value:s.name,onInput:function(e){s.name=e.target.value}})));
- els.push(h('div',{className:'field'},h('label',null,'Do they have what they need to do their job today?'),
- bt(s.haveNeeds,function(v){s.haveNeeds=v})));
- els.push(h('div',{className:'field'},h('label',null,'Any barriers or frustrations?'),
- h('textarea',{placeholder:'Equipment issues, supply shortages, scheduling concerns...',value:s.barriers,rows:'2',onInput:function(e){s.barriers=e.target.value}})));
+ s.list.forEach(function(p,i){
+ var box=[];
+ if(s.list.length>1)box.push(h('div',{className:'staff-head'},h('span',null,'Staff member '+(i+1)),
+ h('button',{className:'staff-rm',onClick:function(){s.list.splice(i,1);render()}},'Remove')));
+ box.push(h('div',{className:'field'},h('label',null,'First name'),
+ h('input',{type:'text',placeholder:'First name...',value:p.name,onInput:function(e){p.name=e.target.value}})));
+ box.push(h('div',{className:'field'},h('label',null,'Role'),roleRow(p.role,function(v){p.role=v})));
+ box.push(h('div',{className:'field'},h('label',null,'Do they have what they need to do their job today?'),
+ bt(p.haveNeeds,function(v){p.haveNeeds=v;if(v==='yes'){p.needs=''}})));
+ if(p.haveNeeds==='no'){
+ box.push(h('div',{className:'field'},h('label',null,'What do they need?'),
+ h('textarea',{placeholder:'e.g., Hoyer lift battery dead, no gloves size L on the cart...',value:p.needs,rows:'2',onInput:function(e){p.needs=e.target.value}}),
+ photoStrip(p.needPhotos)));
+ }
+ box.push(h('div',{className:'field'},h('label',null,'Any barriers or frustrations?'),
+ bt(p.barrierYN,function(v){p.barrierYN=v;if(v==='no'){p.barriers=''}},[{l:'Yes',v:'yes',c:'bn'},{l:'No',v:'no',c:'by'}])));
+ if(p.barrierYN==='yes'){
+ box.push(h('div',{className:'field'},h('label',null,'What is getting in the way?'),
+ h('textarea',{placeholder:'Equipment issues, supply shortages, scheduling concerns...',value:p.barriers,rows:'2',onInput:function(e){p.barriers=e.target.value}}),
+ photoStrip(p.barrierPhotos)));
+ }
+ els.push(h('div',{className:s.list.length>1?'staff-box':''},box));
+ });
+ els.push(h('button',{className:'btn btn-o',style:{marginBottom:'14px'},onClick:function(){s.list.push(newStaff());render()}},'+ Check in with another staff member'));
+ }
  els.push(h('div',{className:'field'},h('label',null,'Anyone deserve recognition today?'),
  h('div',{style:{fontSize:'12px',color:'var(--text-light)',marginBottom:'6px'}},'Catch people doing things right - fuel the HEART values'),
- h('textarea',{placeholder:'e.g., "Maria went above and beyond helping a resident FaceTime their family"',value:s.recognition,rows:'2',onInput:function(e){s.recognition=e.target.value}})));
+ bt(s.recogYN,function(v){s.recogYN=v})));
+ if(s.recogYN==='yes'){
+ els.push(h('div',{className:'field'},h('label',null,'Who? (first name)'),
+ h('input',{type:'text',placeholder:'First name...',value:s.recogWho,onInput:function(e){s.recogWho=e.target.value}})));
+ els.push(h('div',{className:'field'},h('label',null,'Their role'),roleRow(s.recogRole,function(v){s.recogRole=v})));
+ els.push(h('div',{className:'field'},h('label',null,'What did they do?'),
+ h('textarea',{placeholder:'e.g., "Went above and beyond helping a resident FaceTime their family"',value:s.recognition,rows:'2',onInput:function(e){s.recognition=e.target.value}})));
  }
  els.push(h('div',{className:'heart-badge'},'HEART: Appreciation - catch someone doing it right'));
  return h('div',{className:'card'},els);
@@ -814,10 +1017,27 @@ function renderRoundsForm(){
  steps.push(function(){
  var els=[
  h('div',{className:'section-header'},'Follow-Up Actions'),
- h('div',{className:'section-desc'},'Room '+f.room+': Any action items from this round?'),
- h('div',{className:'field'},h('label',null,'Does anything from this round need follow-up?'),
- bt(f.needsAction,function(v){f.needsAction=v},[{l:'Yes',v:'yes',c:'by'},{l:'No - All clear',v:'no',c:'bn'}]))
+ h('div',{className:'section-desc'},'Room '+f.room+': Any action items from this round?')
  ];
+ var aa=f.autoActions||[];
+ if(aa.length){
+ els.push(h('div',{className:'auto-box'},
+ h('div',{className:'auto-head'},'Sent to department heads automatically ('+aa.filter(function(a){return !a.removed}).length+')'),
+ h('div',{className:'auto-sub'},'Each finding below becomes a My Work item for that department when you submit. Change the department or priority, or remove one that is already handled.'),
+ aa.map(function(a){
+ return h('div',{className:'auto-row'+(a.removed?' off':'')},
+ h('div',{className:'auto-t'},autoTitle(a)),
+ a.removed?h('button',{className:'auto-x',onClick:function(){a.removed=false;render()}},'Undo'):
+ h('div',{className:'auto-ctl'},
+ h('select',{value:a.department,onChange:function(e){a.department=e.target.value;render()}},DEPTS.map(function(d){return h('option',{value:d},DEPT_LABEL[d]||d)})),
+ h('button',{className:'auto-pri'+(a.priority==='high'?' hi':''),onClick:function(){a.priority=a.priority==='high'?'normal':'high';render()}},a.priority==='high'?'High':'Normal'),
+ h('button',{className:'auto-x',onClick:function(){a.removed=true;render()}},'Remove')));
+ })));
+ }else{
+ els.push(h('div',{className:'auto-sub',style:{marginBottom:'12px'}},'No findings on this round, so nothing goes to department heads automatically.'));
+ }
+ els.push(h('div',{className:'field'},h('label',null,aa.length?'Anything else that needs follow-up?':'Does anything from this round need follow-up?'),
+ bt(f.needsAction,function(v){f.needsAction=v},[{l:'Yes',v:'yes',c:'by'},{l:'No - All clear',v:'no',c:'bn'}])));
  if(f.needsAction==='yes'){
  // First action
  var a1=f.actions[0]||(f.actions[0]={description:'',priority:'',department:''});
@@ -848,6 +1068,18 @@ function renderRoundsForm(){
  ));
  }
  }
+ // 2 PM huddle announcement (runs 7 days)
+ els.push(h('div',{className:'huddle-box'},
+ h('label',null,'Anything to announce at the 2 PM huddle?'),
+ h('div',{className:'auto-sub'},'Announcements show on the huddle board for 7 days.'),
+ bt(f.announceYN,function(v){f.announceYN=v})));
+ if(f.announceYN==='yes'){
+ els.push(h('div',{className:'field'},h('label',null,'Announcement'),
+ h('textarea',{placeholder:'e.g., New gloves in the clean utility room. Use size L from the blue bin.',value:f.announce,rows:'3',maxLength:'600',onInput:function(e){f.announce=e.target.value}}),
+ h('div',{className:'ph-hint'},'Shared with all staff. No resident names, room-and-name combos, or health details.')));
+ els.push(h('div',{className:'field'},h('label',null,'Start'),
+ bt(f.announceStart,function(v){f.announceStart=v},[{l:'Today',v:'today',c:'by'},{l:'Tomorrow',v:'tomorrow',c:'by'}])));
+ }
  // Overall room feel
  els.push(h('div',{style:{marginTop:'16px',padding:'16px',background:'#eafaf1',borderRadius:'8px'}},
  h('label',{style:{fontSize:'14px',fontWeight:'600',color:'var(--success)',display:'block',marginBottom:'8px'}},'Overall, how did this room feel today?'),
@@ -861,15 +1093,28 @@ function renderRoundsForm(){
  h('textarea',{placeholder:'Anything else to note about this round...',value:f.notes,rows:'2',onInput:function(e){f.notes=e.target.value}})));
  return h('div',{className:'card'},els);
  });
- var canNext=f.step===0?(f.name&&f.room&&f.date&&getSelectedBeds(f).length>0):true;
+ var stepProblem=function(jump){
+ if(f.step===0)return (f.name&&f.room&&f.date&&getSelectedBeds(f).length>0)?'':'Pick your name, the room, and the bed(s)';
+ if(f.step===1)return roomStepProblem(f);
+ if(f.step===2){var bs=getSelectedBeds(f);for(var bi=0;bi<bs.length;bi++){var bp=bedProblem(f,bs[bi]);if(bp){if(jump){f.envActiveBedTab=bi;render();window.scrollTo(0,0)}return (bs[bi]==='Private'?'Please ':'Bed '+bs[bi]+': ')+bp}}if(photoUploading)return 'Wait for the photo to finish uploading';}
+ if(f.step===3)return staffProblem(f);
+ if(f.step===4){
+ if(!f.needsAction)return 'Answer: does anything else need follow-up?';
+ if(f.needsAction==='yes'){var acts=f.actions.slice(0,f.showSecondAction?2:1);for(var ai=0;ai<acts.length;ai++){if(!acts[ai].description.trim()||!acts[ai].department)return 'Action item #'+(ai+1)+': describe it and pick a department'}}
+ if(!f.announceYN)return 'Answer: anything to announce at the 2 PM huddle?';
+ if(f.announceYN==='yes'&&!f.announce.trim())return 'Type the huddle announcement, or tap No';
+ }
+ return '';
+ };
+ var canNext=!stepProblem();
  return h('div',{className:'page'},h('div',{className:'form-wrap'},
  h('div',{className:'step-dots'},steps.map(function(_,i){return h('div',{className:'dot'+(i===f.step?' active':i<f.step?' done':'')})})),
  typeof steps[f.step]==='function'?steps[f.step]():steps[f.step],
  h('div',{className:'btn-row'},
  f.step>0?h('button',{className:'btn btn-o',onClick:function(){f.step--;render()}},'Back'):null,
  f.step<steps.length-1
- ?h('button',{className:'btn btn-p',style:{opacity:canNext?1:.5},onClick:function(){if(canNext){f.step++;render();window.scrollTo({top:0,behavior:'smooth'})}}},'Next')
- :h('button',{className:'btn btn-s',onClick:submitRound},'Submit Round')
+ ?h('button',{className:'btn btn-p',style:{opacity:(f.step!==0||canNext)?1:.5},onClick:function(){var p=stepProblem(true);if(p){showToast(p);return}if(f.step===3)refreshAutoActions(f);f.step++;render();window.scrollTo({top:0,behavior:'smooth'})}},'Next')
+ :h('button',{className:'btn btn-s',onClick:function(){var p=stepProblem(true);if(p){showToast(p);return}submitRound()}},'Submit Round')
  )
  ));
 }
@@ -884,6 +1129,7 @@ async function submitRound(){
  selectedBeds:beds,
  environment:{
  roomChecks:ROOM_ENV_ITEMS.reduce(function(o,item,i){o[item]=f.envRoom[i];return o},{}),
+ roomIssues:ROOM_ENV_ITEMS.reduce(function(o,item,i){if(f.envRoom[i]==='no')o[item]=f.envRoomIssues[i]||'';return o},{}),
  perBed:Object.fromEntries(beds.map(function(b){
  var bd=f.envBeds[b]||{items:BED_ENV_ITEMS.map(function(){return ''}),allOk:false,o2InUse:'',o2Dated:'',foleyInUse:'',foleyCovered:'',lalInUse:'',lalOk:''};
  var checks=BED_ENV_ITEMS.reduce(function(o,item,i){o[item]=bd.items[i];return o},{});
@@ -908,19 +1154,19 @@ async function submitRound(){
  },
  residents:Object.fromEntries(beds.map(function(b){
  var rd=f.residents[b]||{};
- return[b,{spoke:rd.spoke||'',noReason:rd.noReason||'',mood:rd.mood||'',concerns:CONCERN_ITEMS.filter(function(_,i){return(rd.concerns||[])[i]}),quote:rd.quote||'',asked:rd.asked||''}];
+ return[b,{empty:!!rd.empty,spoke:rd.spoke||'',noReason:rd.noReason||'',mood:rd.mood||'',concerns:CONCERN_ITEMS.filter(function(_,i){return(rd.concerns||[])[i]}),noConcerns:!!rd.noConcerns,otherConcern:rd.otherOn?rd.other||'':'',quote:rd.quote||'',asked:rd.asked||'',request:rd.request||''}];
  })),
- staff:{spoke:f.staff.spoke,name:f.staff.name||'',haveNeeds:f.staff.haveNeeds||'',barriers:f.staff.barriers||'',recognition:f.staff.recognition||''},
+ staff:{spoke:f.staff.spoke,list:(f.staff.spoke==='yes'?f.staff.list:[]).map(function(p){return{name:p.name.trim(),role:p.role,haveNeeds:p.haveNeeds,needs:p.needs.trim(),barriers:p.barrierYN==='yes'?p.barriers.trim():''}}),recognition:f.staff.recogYN==='yes'?{who:f.staff.recogWho.trim(),role:f.staff.recogRole,what:f.staff.recognition.trim()}:null},
  actions:f.needsAction==='yes'?f.actions.filter(function(a){return a.description&&a.department}):[],
  overallFeel:f.overallFeel||'',
  additionalNotes:f.notes
  };
  // Backwards-compatible fields for getRoundingStats
  var envCompat={};
- if(!f.envRoom[0])envCompat.roomClean='no';
- if(!f.envRoom[1])envCompat.bathroomStocked='no';
- if(!f.envRoom[3])envCompat.tempOk='no';
- if(!f.envRoom[4])envCompat.nameOnDoorCorrect='no';
+ if(f.envRoom[0]==='no')envCompat.roomClean='no';
+ if(f.envRoom[1]==='no')envCompat.bathroomStocked='no';
+ if(f.envRoom[3]==='no')envCompat.tempOk='no';
+ if(f.envRoom[4]==='no')envCompat.nameOnDoorCorrect='no';
  envCompat.notes=f.envNotes;
  entry.environment_compat=envCompat;
  var anyConcerns=beds.some(function(b){
@@ -954,7 +1200,11 @@ async function submitRound(){
  var envIssues=[];
  var lalFails=[];
  var lalPass=[];
- ROOM_ENV_ITEMS.forEach(function(item,i){if(!f.envRoom[i])envIssues.push(item+' - NO')});
+ ROOM_ENV_ITEMS.forEach(function(item,i){if(f.envRoom[i]==='no'){var d=(f.envRoomIssues[i]||'').trim();envIssues.push(item+' - NO'+(d?' ('+d+')':''))}});
+ var roomPhotos=[].concat.apply([],f.envRoomPhotos||[]);
+ var bedInfo=[];
+ beds.forEach(function(b){var bd=f.envBeds[b]||{};Object.keys(bd.photos||{}).forEach(function(k){roomPhotos=roomPhotos.concat(bd.photos[k])});
+ if((f.residents[b]||{}).empty)bedInfo.push((b!=='Private'?'Bed '+b+': ':'')+'Bed status: empty')});
  beds.forEach(function(b){
  var bd=f.envBeds[b]||{items:[],issues:[]};
  var bl=b!=='Private'?'Bed '+b+': ':'';
@@ -980,10 +1230,11 @@ async function submitRound(){
  department:role,
  location:'Room '+entry.roomNumber,
  category:envIssues.length?'safety':'quality',
- observation:(envNotesParts.length?envNotesParts.join('; '):'Room '+entry.roomNumber+' - environment all clear')+(lalPass.length?'; '+lalPass.join('; '):''),
+ observation:(envNotesParts.length?envNotesParts.join('; '):'Room '+entry.roomNumber+' - environment all clear')+(lalPass.length?'; '+lalPass.join('; '):'')+(bedInfo.length?'; '+bedInfo.join('; '):''),
  severity:(lalFails.length||envIssues.length>2)?'concern':envIssues.length?'info':'info',
  action_needed:lalFails.length>0,
  action_description:lalFails.length?('LAL mattress setting off - '+lalFails.map(function(x){return(x.bed!=='Private'?'Bed '+x.bed:'Private room')+(x.issue?' ('+x.issue+')':'')}).join('; ')):null,
+ photos:roomPhotos.length?roomPhotos:null,
  source:'web_app'
  });
  // === Per-bed resident observations ===
@@ -995,8 +1246,14 @@ async function submitRound(){
  if(rd.mood)parts.push('Mood: '+rd.mood);
  var cc=CONCERN_ITEMS.filter(function(_,i){return(rd.concerns||[])[i]});
  if(cc.length)parts.push('Concerns: '+cc.join(', '));
+ else if(rd.noConcerns&&!rd.otherOn)parts.push('Concerns: none');
+ var oc=rd.otherOn?(rd.other||'').trim():'';
+ if(oc)parts.push('Other concern: '+oc);
  if(rd.quote)parts.push('Quote: "'+rd.quote+'"');
  if(rd.asked)parts.push('Asked if anything needed: '+rd.asked);
+ var rq=rd.asked==='yes'?(rd.request||'').trim():'';
+ if(rq)parts.push('Request: '+rq);
+ if(oc)cc=cc.concat(['Other: '+oc]);
  var hasConcerns=cc.length>0||rd.mood==='Poor';
  observations.push({
  timestamp:entry.timestamp,observer_name:entry.rounderName,observer_role:role,department:role,
@@ -1016,22 +1273,32 @@ async function submitRound(){
  });
  }
  });
- // === Staff observation ===
- if(f.staff.spoke==='yes'){
- var sParts=[];
- if(f.staff.name)sParts.push('Staff: '+f.staff.name);
- if(f.staff.haveNeeds)sParts.push('Have what they need: '+f.staff.haveNeeds);
- if(f.staff.barriers)sParts.push('Barriers: '+f.staff.barriers);
- if(f.staff.recognition)sParts.push('Recognition: '+f.staff.recognition);
- var staffHasIssues=f.staff.haveNeeds==='no'||f.staff.barriers;
+ // === Staff observations: one per staff member; recognition on its own ===
+ var clean=function(t){return String(t||'').replace(/;/g,',').trim()};
+ if(f.staff.spoke==='yes')f.staff.list.forEach(function(p){
+ var sParts=['Staff: '+clean(p.name)+' ('+p.role+')'];
+ sParts.push('Have what they need: '+p.haveNeeds+(p.haveNeeds==='no'?' - '+clean(p.needs):''));
+ sParts.push('Barriers: '+(p.barrierYN==='yes'?clean(p.barriers):'none'));
+ var hasIssue=p.haveNeeds==='no'||p.barrierYN==='yes';
+ var ad=[];if(p.haveNeeds==='no')ad.push(p.role+' needs: '+clean(p.needs));if(p.barrierYN==='yes')ad.push(p.role+' barrier: '+clean(p.barriers));
+ var ph=p.needPhotos.concat(p.barrierPhotos);
  observations.push({
  timestamp:entry.timestamp,observer_name:entry.rounderName,observer_role:role,department:role,
  location:'Room '+entry.roomNumber,category:'people',
  observation:sParts.join('; '),
- severity:staffHasIssues?'concern':'info',
- action_needed:!!staffHasIssues,
- action_description:staffHasIssues?('Staff needs: '+(f.staff.barriers||'needs not met')):null,
+ severity:hasIssue?'concern':'info',
+ action_needed:hasIssue,
+ action_description:hasIssue?ad.join('; '):null,
+ photos:ph.length?ph:null,
  source:'web_app'
+ });
+ });
+ if(f.staff.recogYN==='yes'){
+ observations.push({
+ timestamp:entry.timestamp,observer_name:entry.rounderName,observer_role:role,department:role,
+ location:'Room '+entry.roomNumber,category:'people',
+ observation:'Recognition: '+clean(f.staff.recogWho)+' ('+f.staff.recogRole+') - '+clean(f.staff.recognition),
+ severity:'info',action_needed:false,source:'web_app'
  });
  }
  // === Overall feel observation ===
@@ -1065,6 +1332,33 @@ async function submitRound(){
  }});
  var aiResult=await sb.from('action_items').insert(aiRows);
  if(aiResult.error)console.error('Supabase action_items error:',aiResult.error);
+ }
+ // === Auto-routed findings: one My Work item each, skipping ones already open for this room ===
+ var autos=(f.autoActions||[]).filter(function(a){return !a.removed});
+ if(autos.length&&obsData&&obsData.length>0){
+ var openTitles=[];
+ try{var ex=await sb.from('action_items').select('title').eq('source_type','rounding').in('status',['open','in_progress']).ilike('title','Room '+entry.roomNumber+'%');openTitles=((ex&&ex.data)||[]).map(function(r){return r.title||''})}catch(e){}
+ var dd=function(n){return new Date(Date.now()+n*86400000).toISOString().split('T')[0]};
+ var autoRows=autos.filter(function(a){return !openTitles.some(function(t){return t.indexOf(a.base)===0})}).map(function(a){return{
+ title:autoTitle(a),
+ description:(a.department==='CNA Care'?'[CNA] ':'')+autoTitle(a)+'. Found on leadership rounds by '+entry.rounderName+' on '+fmtDate(entry.roundDate)+'.',
+ category:/hazard|path to bathroom|within reach|lowest|O2 tubing|Foley/i.test(a.base)?'safety':(a.department==='Nursing'||a.department==='CNA Care'||a.department==='Respiratory')?'quality':'delivery',
+ source_type:'rounding',
+ source_id:obsData[0].id,
+ assigned_to:DEPT_ROUTE[a.department]||a.department,
+ due_date:dd(a.priority==='high'?1:3),
+ status:'open',
+ priority:a.priority==='high'?'high':'normal'
+ }});
+ if(autoRows.length){var arRes=await sb.from('action_items').insert(autoRows);if(arRes.error)console.error('Supabase auto action_items error:',arRes.error)}
+ }
+ // === 2 PM huddle announcement: runs 7 days from start ===
+ if(f.announceYN==='yes'&&f.announce.trim()){
+ var sd=new Date(entry.roundDate+'T12:00:00');if(f.announceStart==='tomorrow')sd.setDate(sd.getDate()+1);
+ var ed=new Date(sd);ed.setDate(ed.getDate()+6);
+ var iso=function(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+ var anRes=await sb.from('huddle_announcements').insert({author:entry.rounderName,body:f.announce.trim(),start_date:iso(sd),end_date:iso(ed),source:'rounds',room:String(entry.roomNumber)});
+ if(anRes.error){console.error('Supabase announcement error:',anRes.error);showToast('Announcement did not save - tell the Administrator')}
  }
  // === LAL mattress setting failures: same-day Nursing action item + DON email ===
  // (CDPH 9/1/26 visit cited LAL weight settings; every miss on rounds escalates immediately.)
