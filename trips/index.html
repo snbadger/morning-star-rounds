@@ -335,7 +335,8 @@ async function saveForm(){
   var f=S.form,A=f.kind==='appt',old=f.id?byId(f.id):null,err=document.getElementById('fErr');
   function bad(m){err.textContent=m;err.hidden=false;err.scrollIntoView({block:'center',behavior:'smooth'})}
   var room=normRoom(val('f_room'));
-  if(!/^[0-9]{1,2}[A-H]$/.test(room))return bad('Enter the room-bed like 12A.');
+  if(/^[1-4]$/.test(room))room+='A'; /* rooms 1-4 are single rooms; PCC lists them as 1-A..4-A */
+  if(!/^[0-9]{1,2}[A-H]$/.test(room))return bad('Enter the room-bed like 12A (rooms 1–4 can be just the number).');
   var code=nameCode(val('f_last'),val('f_first'));
   if((val('f_last')||val('f_first'))&&!code)return bad('Enter both the last and first name to make the code, or leave both blank.');
   if(!code&&old)code=old.code;
