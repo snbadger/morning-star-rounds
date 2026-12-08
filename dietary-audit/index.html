@@ -681,7 +681,7 @@ function summaryView(){
         (((a.photos||{})[i.key]||[]).length?photoStrip(i.key,false):'')+'</div>'});
     h+='</div>';
   }
-  h+='<div style="display:flex;gap:8px;margin-top:6px">'+(a.status==='complete'?'<button class="btn btn-light" id="emailBtn" onclick="emailAdmin(this)">✉️ Email to Administrator</button>':'')+'<button class="btn btn-light" onclick="openAudit(\''+a.audit_month+'\')">Edit</button></div>';
+  h+='<div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:6px">'+(a.status==='complete'?'<button class="btn btn-light" style="flex:1 1 140px;width:auto" id="emailBtn" onclick="emailAdmin(this)">✉️ Email to Administrator</button><button class="btn btn-light" style="flex:1 1 140px;width:auto" id="emailDmBtn" onclick="emailDietary(this)">✉️ Email to Dietary Manager</button>':'')+'<button class="btn btn-light" style="flex:1 1 100%" onclick="openAudit(\''+a.audit_month+'\')">Edit</button></div>';
   return h;
 }
 // Refresher in-services: a database trigger assigns them when an audit is finished below 95%
@@ -731,6 +731,25 @@ async function emailAdmin(btn){
     if(r.error||!d.ok)throw new Error(d.status||d.error||'failed');
     toast(d.mode==='dry'?'Test mode — no email went out':'Emailed to the Administrator');btn.textContent='✓ Sent';
   }catch(e){toast('Email failed — try again');btn.disabled=false;btn.textContent='✉️ Email to Administrator'}
+}
+
+// Same report to this building's dietary manager(s): recipients = dining_quiz_config
+// dietary_manager_recipients:<facility>; own 2-minute limit (dietary_sent_at). Added 12/8/26.
+async function emailDietary(btn){
+  if(!cur||!cur.id||cur.status!=='complete'){toast('Finish the audit first');return}
+  var label='✉️ Email to Dietary Manager';
+  btn.disabled=true;btn.textContent='Sending…';
+  try{
+    var r=await sb.functions.invoke('dietary-audit-summary',{body:{audit_id:cur.id,manual:true,sent_by:me.name,to:'dietary'}});
+    var d=r.data||{};
+    if(r.error&&r.error.context&&r.error.context.status===429){toast('Already sent — wait 2 minutes to send again');btn.textContent='✓ Sent';return}
+    if(r.error&&r.error.context&&r.error.context.status===400){
+      var b={};try{b=await r.error.context.json()}catch(_){}
+      if(b.error==='no_recipient'){toast('No dietary manager email is set up for this building');btn.disabled=false;btn.textContent=label;return}
+    }
+    if(r.error||!d.ok)throw new Error(d.status||d.error||'failed');
+    toast(d.mode==='dry'?'Test mode — no email went out':'Emailed to the Dietary Manager');btn.textContent='✓ Sent';
+  }catch(e){toast('Email failed — try again');btn.disabled=false;btn.textContent=label}
 }
 
 async function refresh(){await loadData();render()}
