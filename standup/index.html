@@ -317,8 +317,10 @@ function logScreen(t){
      '<button class="btn btn-primary" style="margin-top:14px" onclick="save(\''+t.tab_key+'\',null,\'log\')">Add</button></div>';
   return h;
 }
+function rbKey(e){return (e.room?String(e.room):'~')+'-'+(e.bed||'')}
+function byRoom(a,b){return (!a.room-!b.room)||rbKey(a).localeCompare(rbKey(b),undefined,{numeric:true})}   // room order, Stephen 12/11
 function listScreen(t){
-  var es=entriesFor(t.tab_key),open=es.filter(function(e){return e.status==='open'}),closed=es.filter(function(e){return e.status==='closed'}),h='',later=[];
+  var es=entriesFor(t.tab_key).slice().sort(byRoom),open=es.filter(function(e){return e.status==='open'}),closed=es.filter(function(e){return e.status==='closed'}),h='',later=[];
   if(t.tab_key==='mds_due'){later=open.filter(function(e){return !inThisWeek(e)});open=open.filter(inThisWeek)}
   h+='<div class="h2">'+(t.tab_key==='mds_due'?'Due this week':'Open')+' ('+open.length+')</div>';
   if(!open.length)h+='<div class="card muted">Nothing open on this list.</div>';
