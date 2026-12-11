@@ -90,7 +90,7 @@ var ROSTER=[
 {name:"Annie Vang",dept:"Medical Records",rooms:["8","9"],assigned:true},
 {name:"Kelsey Kennington",dept:"HR/AP/Payroll",rooms:["10","18"],assigned:true},
 {name:"Yessi Flores",dept:"DSD/IP",rooms:["11"],assigned:true},
-{name:"Stephen Badger",dept:"Administrator",rooms:[],assigned:true},
+{name:"Stephen Badger",dept:"Administrator",rooms:[],assigned:true,hidden:true}, // hidden (Stephen 12/11/26): never shown in compliance or totals
 {name:"Savanna McCormick",dept:"ADON",rooms:[],assigned:false},
 {name:"Belem Gonzalez",dept:"Business Office",rooms:[],assigned:false},
 {name:"Amandeep Brar",dept:"MDS",rooms:["15","16"],assigned:true},
@@ -98,6 +98,8 @@ var ROSTER=[
 {name:"Joe Fronteras",dept:"Rehab",rooms:[],assigned:false},
 {name:"Sebastian Lopez",dept:"Maintenance/EVS",rooms:[],assigned:false}
 ];
+// Hidden rounders: never shown by name, never counted in compliance (Stephen 12/11/26)
+var HIDDEN=new Set(ROSTER.filter(function(p){return p.hidden}).map(function(p){return p.name}));
 var ALL_ROOMS=["1","2","3","4","5","6","7","8","9","10","11","12","14","15","16","18"];
 var SUPABASE_URL='https://pmnudshutxwidxdtouqj.supabase.co';
 var SUPABASE_KEY='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InBtbnVkc2h1dHh3aWR4ZHRvdXFqIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzQ0NjQwMjEsImV4cCI6MjA5MDA0MDAyMX0.NGy8o0y5CKh_QGGLeGs34cIWbbpHZ59mTgCk2kVeikw';
@@ -184,7 +186,7 @@ function buildRounds(rows){
   var date=pacDate(o.timestamp),room=(o.location||'').replace(/^Room\s*/i,'').trim();
   if(room==='99')return;
   var k=o.observer_name+'|'+date+'|'+room;
-  if(!map[k])map[k]={rounder:o.observer_name,date:date,room:room,ts:o.timestamp,findings:[]};
+  if(!map[k])map[k]={rounder:HIDDEN.has(o.observer_name)?'Leadership':o.observer_name,date:date,room:room,ts:o.timestamp,findings:[]};
   var pf=parseFindings(o);map[k].findings=map[k].findings.concat(pf.filter(function(f){return f.group!=='Shout'}));
   map[k].shouts=(map[k].shouts||[]).concat(pf.filter(function(f){return f.group==='Shout'}).map(function(f){return{detail:f.detail}}));
  });
@@ -195,8 +197,8 @@ function buildRounds(rows){
 function stats(start,end){
  var days=range(start,end>TODAY?TODAY:end),wdays=days.filter(isWeekday);
  var rounds=DATA.rounds.filter(function(r){return r.date>=start&&r.date<=end});
- var assigned=ROSTER.filter(function(p){return p.assigned});
- var people=ROSTER.map(function(p){
+ var assigned=ROSTER.filter(function(p){return p.assigned&&!p.hidden});
+ var people=ROSTER.filter(function(p){return !p.hidden}).map(function(p){
   var mine=rounds.filter(function(r){return r.rounder===p.name});
   var daysDone=new Set(mine.filter(function(r){return isWeekday(r.date)}).map(function(r){return r.date}));
   var roomsSeen=new Set(mine.map(function(r){return r.room}));

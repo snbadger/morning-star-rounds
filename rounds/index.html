@@ -216,7 +216,7 @@ var ROSTER=[
 {name:"Annie Vang",dept:"Medical Records",rooms:["8","9"],assigned:true},
 {name:"Kelsey Kennington",dept:"HR/AP/Payroll",rooms:["10","18"],assigned:true},
 {name:"Yessi Flores",dept:"DSD/IP",rooms:["11"],assigned:true},
-{name:"Stephen Badger",dept:"Administrator",rooms:[],assigned:true},
+{name:"Stephen Badger",dept:"Administrator",rooms:[],assigned:true,hidden:true}, // hidden (Stephen 12/11/26): can round/audit, never shown in compliance or totals
 {name:"Savanna McCormick",dept:"ADON",rooms:[],assigned:false},
 {name:"Belem Gonzalez",dept:"Business Office",rooms:[],assigned:false},
 {name:"Amandeep Brar",dept:"MDS",rooms:["15","16"],assigned:true},
@@ -224,6 +224,10 @@ var ROSTER=[
 {name:"Joe Fronteras",dept:"Rehab",rooms:[],assigned:false},
 {name:"Sebastian Lopez",dept:"Maintenance/EVS",rooms:[],assigned:false}
 ];
+// Rounders whose completion is tracked and shown (hidden rounders still round, but nobody sees whether they did)
+function tracked(r){return !r.hidden}
+// My Work text: name the rounder unless hidden
+function foundBy(entry){var r=ROSTER.find(function(x){return x.name===entry.rounderName});return r&&r.hidden?'':' by '+entry.rounderName}
 var ALL_ROOMS=["1","2","3","4","5","6","7","8","9","10","11","12","14","15","16","18"];
 // -- AUDIT ROOM PICKER: date-seeded random room for floating auditors (assigned, no fixed rooms) --
 // Same pick all day; each 16-day block is a fresh shuffle, so every room comes up once before any repeats.
@@ -338,7 +342,7 @@ function h(tag,a){
 function getRoundingStats(date){
  var dr=store.rounds.filter(function(r){return r.roundDate===date});
  var names=new Set(dr.map(function(r){return r.rounderName}));
- var assigned=ROSTER.filter(function(r){return r.assigned});
+ var assigned=ROSTER.filter(function(r){return r.assigned&&tracked(r)});
  var missing=assigned.filter(function(r){return !names.has(r.name)});
  var comp=assigned.length?Math.round(((assigned.length-missing.length)/assigned.length)*100):0;
  var envIssues=[],resConcerns=[],staffConcerns=[],actions=[];
@@ -406,7 +410,7 @@ function getWeekDates(refDate){
 // Week-to-date completion: assigned rounder-days done, Mon through today
 function getWeekCompletion(){
  var days=getWeekDates().filter(function(d){return d<=today()});
- var assigned=ROSTER.filter(function(r){return r.assigned});
+ var assigned=ROSTER.filter(function(r){return r.assigned&&tracked(r)});
  var done=0;
  days.forEach(function(date){assigned.forEach(function(p){if(store.rounds.some(function(r){return r.roundDate===date&&r.rounderName===p.name}))done++})});
  var total=days.length*assigned.length;
@@ -430,7 +434,7 @@ function renderSummary(){
  return h('div',{style:{overflowX:'auto'}},h('table',null,
  h('thead',null,h('tr',null,h('th',null,'Name'),h('th',null,'Department'),dls.map(function(d){return h('th',{style:{textAlign:'center'}},d)}))),
  h('tbody',null,
- ROSTER.filter(function(r){return r.assigned}).map(function(p){return h('tr',null,
+ ROSTER.filter(function(r){return r.assigned&&tracked(r)}).map(function(p){return h('tr',null,
  h('td',{style:{fontWeight:'600'}},p.name),h('td',null,p.dept),
  wd.map(function(date){
  var did=store.rounds.some(function(r){return r.roundDate===date&&r.rounderName===p.name});
@@ -438,7 +442,7 @@ function renderSummary(){
  return h('td',{style:{textAlign:'center'}},fut?'-':did?h('span',{className:'badge b-green'},'Done'):isT?h('span',{className:'badge b-amber'},'Pending'):h('span',{className:'badge b-red'},'Missed'));
  })
  )}),
- ROSTER.filter(function(r){return !r.assigned}).map(function(p){
+ ROSTER.filter(function(r){return !r.assigned&&tracked(r)}).map(function(p){
  var anyData=store.rounds.some(function(r){return getWeekDates().indexOf(r.roundDate)>=0&&r.rounderName===p.name});
  if(!anyData)return null;
  return h('tr',{style:{opacity:'.65'}},
@@ -1341,7 +1345,7 @@ async function submitRound(){
  var dd=function(n){return new Date(Date.now()+n*86400000).toISOString().split('T')[0]};
  var autoRows=autos.filter(function(a){return !openTitles.some(function(t){return t.indexOf(a.base)===0})}).map(function(a){return{
  title:autoTitle(a),
- description:(a.department==='CNA Care'?'[CNA] ':'')+autoTitle(a)+'. Found on leadership rounds by '+entry.rounderName+' on '+fmtDate(entry.roundDate)+'.',
+ description:(a.department==='CNA Care'?'[CNA] ':'')+autoTitle(a)+'. Found on leadership rounds'+foundBy(entry)+' on '+fmtDate(entry.roundDate)+'.',
  category:/hazard|path to bathroom|within reach|lowest|O2 tubing|Foley/i.test(a.base)?'safety':(a.department==='Nursing'||a.department==='CNA Care'||a.department==='Respiratory')?'quality':'delivery',
  source_type:'rounding',
  source_id:obsData[0].id,
@@ -1368,7 +1372,7 @@ async function submitRound(){
  return{
  id:newUuid(),
  title:'LAL mattress setting off - '+where,
- description:where+': LAL pump setting does not match the posted weight card'+(x.issue?' ('+x.issue+')':'')+'. Verify the setting against the resident\'s current weight and care plan and correct today. Found on leadership rounds by '+entry.rounderName+' on '+fmtDate(entry.roundDate)+'.',
+ description:where+': LAL pump setting does not match the posted weight card'+(x.issue?' ('+x.issue+')':'')+'. Verify the setting against the resident\'s current weight and care plan and correct today. Found on leadership rounds'+foundBy(entry)+' on '+fmtDate(entry.roundDate)+'.',
  category:'safety',
  source_type:'rounding',
  source_id:obsData[0].id,
