@@ -674,7 +674,7 @@ function buildCards(){
   var lists=[['isolation','Isolation'],['ebp','Enhanced barrier'],['sitter','Sitters'],['behaviors','Behaviors'],['wound_vac','Wound VAC'],['at_risk_rta','At risk of send-out'],['bedholds','Bed holds'],['medi_cal_pending','Medi-Cal pending']]
     .filter(function(x){return S.byKey[x[0]]});   // bootstrap sends active tabs only, so tabs switched off in standup_tabs drop off (Stephen 11/17)
   var lrows=lists.map(function(x){var t=S.byKey[x[0]],es=entries(x[0]);return {k:x[0],l:x[1],n:es.length,miss:t&&!covered(x[0]),
-    rooms:es.map(function(e){return e.room?String(e.room)+(e.bed?'-'+e.bed:''):null}).filter(Boolean)}});
+    rooms:es.map(function(e){return e.room?String(e.room)+(e.bed?'-'+e.bed:''):null}).filter(Boolean).sort(function(a,b){return a.localeCompare(b,undefined,{numeric:true})})}});   // room order (Stephen 12/11)
   var lmiss=lrows.filter(function(r){return r.miss}).length;
   cards.push({title:'Open Clinical & BO Lists',sub:'Standup Log entries',status:lmiss?null:'good',label:'Updated',missing:lmiss>0&&pastDeadline(),
     body:lrows.map(function(r){return '<div class="row"><span class="l">'+esc(r.l)+(r.miss?' <span style="color:var(--stale);font-size:13px">not updated</span>':'')+(r.rooms.length?'<small>'+esc(r.rooms.join(', '))+'</small>':'')+'</span><span class="v">'+r.n+'</span></div>'}).join('')});
