@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<title>Timecard Sign-off · Morning Star Post Acute</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<link rel="stylesheet" href="../ms-ui.css?v=3">
+<style>
+  body{margin:0;background:#f5f7fa;color:#1d2433;font:16px/1.5 -apple-system,Segoe UI,Helvetica,Arial,sans-serif}
+  .wrap{max-width:760px;margin:0 auto;padding:16px 14px 64px}
+  header{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:12px}
+  h1{font-size:20px;line-height:1.25;margin:0;color:#1f3a5f}
+  .sub{color:#5b6573;font-size:14px;margin-top:2px}
+  .lang{display:flex;border:1px solid #c9d1dc;border-radius:8px;overflow:hidden;flex-shrink:0}
+  .lang button{border:0;background:#fff;padding:6px 10px;font-size:14px;cursor:pointer;color:#1d2433}
+  .lang button[aria-pressed=true]{background:#1f3a5f;color:#fff}
+  .card{background:#fff;border:1px solid #dde3ea;border-radius:12px;padding:16px;margin:12px 0}
+  .period h2{font-size:15px;margin:0 0 6px;color:#1f3a5f}
+  .day{display:grid;grid-template-columns:96px 1fr 52px;gap:8px;padding:8px 0;border-top:1px solid #eef1f5;font-size:14px}
+  .day:first-of-type{border-top:0}
+  .day .d{font-weight:600}
+  .day .h{text-align:right;font-variant-numeric:tabular-nums}
+  .day .p i{color:#5b6573}
+  .pu{white-space:nowrap}
+  .flag{color:#b42318;font-size:13px;display:block;margin-top:2px}
+  .total{font-weight:700;font-size:16px}
+  .muted{color:#5b6573;font-size:13px}
+  fieldset{border:0;padding:0;margin:0}
+  .choice{display:flex;gap:10px;align-items:flex-start;padding:12px;border:1px solid #c9d1dc;border-radius:10px;margin:8px 0;cursor:pointer}
+  .choice input{margin-top:4px;width:20px;height:20px;flex-shrink:0}
+  .choice.on{border-color:#1f3a5f;background:#f0f4fa}
+  label.f{display:block;font-weight:600;margin:14px 0 6px}
+  input[type=text],textarea{width:100%;box-sizing:border-box;font:inherit;padding:10px;border:1px solid #c9d1dc;border-radius:8px}
+  textarea{min-height:90px}
+  .pad{border:1px dashed #8a96a8;border-radius:10px;background:#fff;touch-action:none;width:100%;height:170px;display:block}
+  .row{display:flex;justify-content:space-between;align-items:center;margin-top:6px}
+  .linkbtn{background:none;border:0;color:#1f5fbf;font:inherit;font-size:14px;cursor:pointer;padding:4px 0}
+  .consent{display:flex;gap:10px;align-items:flex-start;margin-top:14px;font-size:14px}
+  .consent input{width:20px;height:20px;flex-shrink:0;margin-top:2px}
+  .submit{width:100%;margin-top:16px;padding:14px;border:0;border-radius:10px;background:#1f3a5f;color:#fff;font-size:17px;font-weight:600;cursor:pointer}
+  .submit[disabled]{opacity:.5;cursor:not-allowed}
+  .err{color:#b42318;font-size:14px;margin-top:10px;min-height:1em}
+  .done{text-align:center;padding:28px 16px}
+  .done .big{font-size:22px;font-weight:700;color:#1f3a5f;margin-bottom:6px}
+  .hidden{display:none}
+  @media (max-width:480px){.day{grid-template-columns:78px 1fr 44px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1 data-t="title"></h1>
+      <div class="sub" id="who"></div>
+    </div>
+    <div class="lang" role="group" aria-label="Language">
+      <button type="button" data-lang="en" aria-pressed="true">English</button>
+      <button type="button" data-lang="es" aria-pressed="false">Español</button>
+    </div>
+  </header>
+
+  <div id="loading" class="card muted" data-t="loading"></div>
+  <div id="problem" class="card hidden"></div>
+
+  <div id="sheet" class="hidden">
+    <div class="card"><p style="margin:0" data-t="intro"></p></div>
+    <div id="periods"></div>
+    <div class="card">
+      <div class="total" id="total"></div>
+      <div class="muted" data-t="hoursNote"></div>
+    </div>
+
+    <form id="form" class="card" novalidate>
+      <fieldset>
+        <legend class="total" data-t="statement"></legend>
+        <label class="choice" id="c-ok"><input type="radio" name="resp" value="confirmed"><span data-t="attest"></span></label>
+        <label class="choice" id="c-bad"><input type="radio" name="resp" value="disputed"><span data-t="dispute"></span></label>
+      </fieldset>
+      <div id="noteWrap" class="hidden">
+        <label class="f" for="note" data-t="noteLabel"></label>
+        <textarea id="note" maxlength="2000"></textarea>
+      </div>
+      <label class="f" for="name" data-t="nameLabel"></label>
+      <input type="text" id="name" autocomplete="name" maxlength="120">
+      <label class="f" data-t="sigLabel"></label>
+      <canvas id="pad" class="pad" aria-label="Signature pad"></canvas>
+      <div class="row"><span class="muted" data-t="sigHint"></span><button type="button" class="linkbtn" id="clear" data-t="clear"></button></div>
+      <label class="consent"><input type="checkbox" id="consent"><span data-t="consent"></span></label>
+      <button type="submit" class="submit" id="submit" data-t="submit"></button>
+      <div class="err" id="err" role="alert"></div>
+    </form>
+  </div>
+
+  <div id="done" class="card done hidden">
+    <div class="big" data-t="thanks"></div>
+    <div id="doneMsg"></div>
+  </div>
+</div>
+
+<script>
+// Spanish wording is a draft translation: HR to confirm before links go out.
+var T = {
+  en: {
+    title: "Timecard Sign-off",
+    loading: "Loading your timecard…",
+    intro: "Paycom shows that you did not approve your timecard for the days below in 2026. Please check each day. If the times are right, sign below. If something is wrong, choose \"Something is wrong\" and tell us which days.",
+    hoursNote: "Hours are the time between your punches on that date, minus lunch. A shift that crosses midnight is split at midnight, the same way Paycom shows it.",
+    statement: "Your statement",
+    attest: "I checked the punches and hours listed above. They are correct. I worked these hours and took the meal periods shown.",
+    dispute: "Something is wrong. I will explain below, and payroll will contact me to fix it.",
+    noteLabel: "What is wrong? List the dates and the correct times.",
+    nameLabel: "Type your full name",
+    sigLabel: "Sign with your finger or mouse",
+    sigHint: "Sign inside the box",
+    clear: "Clear",
+    consent: "I agree to sign this form electronically. My typed name and signature count the same as signing on paper.",
+    submit: "Submit",
+    thanks: "Thank you",
+    doneOk: "Your sign-off was saved on {d}. You can close this page.",
+    doneBad: "We saved your note on {d}. Payroll will contact you to fix your timecard.",
+    days: "{n} days · {h} hours",
+    period: "Pay period {a} – {b}",
+    shiftStart: "Shift started {d} {t}", shiftEnd: "Shift ended {d} {t}",
+    In: "In", Out: "Out", "Lunch out": "Lunch out", "Lunch in": "Lunch in",
+    missing_out: "Missing clock-out. Payroll will fix this with you.",
+    missing_in: "Missing clock-in. Payroll will fix this with you.",
+    eChoose: "Please choose one statement.", eNote: "Please tell us what is wrong.",
+    eName: "Please type your full name.", eSig: "Please sign in the box.", eConsent: "Please check the box to agree to sign electronically.",
+    eSave: "Your sign-off did not save. Please try again. If it keeps happening, tell payroll.",
+    pNotFound: "This link is not valid. Please ask payroll for a new link.",
+    pExpired: "This link has expired. Please ask payroll for a new link.",
+    pNoLink: "This page needs the personal link from your email.",
+    pSigned: "You already completed this sign-off on {d}. Thank you.",
+    pNet: "We could not load your timecard. Check your internet connection and try again."
+  },
+  es: {
+    title: "Firma de hoja de horas",
+    loading: "Cargando su hoja de horas…",
+    intro: "Paycom muestra que usted no aprobó su hoja de horas para los días de abajo en 2026. Revise cada día. Si las horas están bien, firme abajo. Si algo está mal, elija \"Algo está mal\" y díganos qué días.",
+    hoursNote: "Las horas son el tiempo entre sus marcas de ese día, menos el almuerzo. Un turno que pasa la medianoche se divide a la medianoche, igual que en Paycom.",
+    statement: "Su declaración",
+    attest: "Revisé las marcas y las horas de arriba. Están correctas. Trabajé estas horas y tomé los periodos de comida que se muestran.",
+    dispute: "Algo está mal. Lo explico abajo y nómina me llamará para corregirlo.",
+    noteLabel: "¿Qué está mal? Escriba las fechas y las horas correctas.",
+    nameLabel: "Escriba su nombre completo",
+    sigLabel: "Firme con su dedo o el ratón",
+    sigHint: "Firme dentro del cuadro",
+    clear: "Borrar",
+    consent: "Acepto firmar este formulario de forma electrónica. Mi nombre escrito y mi firma valen igual que una firma en papel.",
+    submit: "Enviar",
+    thanks: "Gracias",
+    doneOk: "Su firma se guardó el {d}. Ya puede cerrar esta página.",
+    doneBad: "Guardamos su nota el {d}. Nómina le llamará para corregir su hoja de horas.",
+    days: "{n} días · {h} horas",
+    period: "Periodo de pago {a} – {b}",
+    shiftStart: "Turno empezó {d} {t}", shiftEnd: "Turno terminó {d} {t}",
+    In: "Entrada", Out: "Salida", "Lunch out": "Salida a almuerzo", "Lunch in": "Regreso de almuerzo",
+    missing_out: "Falta la marca de salida. Nómina lo corregirá con usted.",
+    missing_in: "Falta la marca de entrada. Nómina lo corregirá con usted.",
+    eChoose: "Elija una declaración.", eNote: "Díganos qué está mal.",
+    eName: "Escriba su nombre completo.", eSig: "Firme dentro del cuadro.", eConsent: "Marque la casilla para aceptar la firma electrónica.",
+    eSave: "No se guardó su firma. Intente otra vez. Si sigue pasando, avise a nómina.",
+    pNotFound: "Este enlace no es válido. Pida un enlace nuevo a nómina.",
+    pExpired: "Este enlace ya venció. Pida un enlace nuevo a nómina.",
+    pNoLink: "Esta página necesita el enlace personal de su correo.",
+    pSigned: "Usted ya completó esta firma el {d}. Gracias.",
+    pNet: "No pudimos cargar su hoja de horas. Revise su conexión a internet e intente otra vez."
+  }
+};
+var lang = (navigator.language || "en").toLowerCase().indexOf("es") === 0 ? "es" : "en";
+var data = null, problemKey = null, problemArg = null;
+var SUPABASE_URL = "https://pmnudshutxwidxdtouqj.supabase.co", SUPABASE_KEY = "sb_publishable_wzX5nLx18cfErNTRPO671w_sH4ED7ET";
+var sb = window.supabase ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {auth: {persistSession: false}}) : null;
+var token = new URLSearchParams(location.search).get("t");
+// keep the token out of history/referrers once read
+if (token && history.replaceState) history.replaceState(null, "", location.pathname);
+
+function t(k, vars) {
+  var s = (T[lang][k] != null ? T[lang][k] : T.en[k] != null ? T.en[k] : k);
+  if (vars) Object.keys(vars).forEach(function (v) { s = s.split("{" + v + "}").join(vars[v]); });
+  return s;
+}
+function esc(s) { return String(s).replace(/[&<>"']/g, function (c) { return {"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]; }); }
+function fmtDate(iso, long) {
+  var p = iso.split("-"), d = new Date(+p[0], +p[1] - 1, +p[2]);
+  return d.toLocaleDateString(lang === "es" ? "es-US" : "en-US",
+    long ? {month: "short", day: "numeric", year: "numeric"} : {weekday: "short", month: "short", day: "numeric"});
+}
+function fmtStamp(ts) { return new Date(ts).toLocaleString(lang === "es" ? "es-US" : "en-US", {dateStyle: "medium", timeStyle: "short"}); }
+
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll("[data-t]").forEach(function (el) { el.textContent = t(el.getAttribute("data-t")); });
+  document.querySelectorAll(".lang button").forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.lang === lang)); });
+  if (data) render();
+  if (problemKey) showProblem(problemKey, problemArg);
+}
+
+function render() {
+  document.getElementById("who").textContent = data.ee_name + (data.position_title ? " · " + data.position_title : "");
+  var groups = {}, order = [];
+  data.days.forEach(function (d) {
+    var k = d.period_start + "|" + d.period_end;
+    if (!groups[k]) { groups[k] = []; order.push(k); }
+    groups[k].push(d);
+  });
+  order.sort();
+  var html = "", total = 0;
+  order.forEach(function (k) {
+    var ab = k.split("|");
+    html += '<div class="card period"><h2>' + esc(t("period", {a: fmtDate(ab[0], true), b: fmtDate(ab[1], true)})) + "</h2>";
+    groups[k].forEach(function (d) {
+      total += d.hours;
+      var parts = d.punches.map(function (p) {
+        var s;
+        if (p[1] === "Shift started") s = "<i>" + esc(t("shiftStart", {d: p[2], t: p[0]}).trim()) + "</i>";
+        else if (p[1] === "Shift ended") s = "<i>" + esc(t("shiftEnd", {d: p[2], t: p[0]}).trim()) + "</i>";
+        else s = esc(t(p[1]) + " " + p[0]);
+        return '<span class="pu">' + s + "</span>";
+      });
+      var flags = (d.flags || []).map(function (f) { return '<span class="flag">' + esc(t(f)) + "</span>"; }).join("");
+      html += '<div class="day"><div class="d">' + esc(fmtDate(d.date)) + '</div><div class="p">' +
+        (parts.join(" · ") || "—") + flags + '</div><div class="h">' + d.hours.toFixed(2) + "</div></div>";
+    });
+    html += "</div>";
+  });
+  document.getElementById("periods").innerHTML = html;
+  document.getElementById("total").textContent = t("days", {n: data.day_count, h: total.toFixed(2)});
+}
+
+function showProblem(key, arg) {
+  problemKey = key; problemArg = arg;
+  var el = document.getElementById("problem");
+  el.textContent = t(key, arg ? {d: fmtStamp(arg)} : null);
+  el.classList.remove("hidden");
+  document.getElementById("loading").classList.add("hidden");
+}
+
+async function load() {
+  applyLang();
+  if (!token || !/^[0-9a-f-]{36}$/i.test(token)) return showProblem("pNoLink");
+  if (!sb) return showProblem("pNet");
+  var r;
+  try { r = await sb.rpc("timecard_signoff_get", {p_token: token}); } catch (e) { return showProblem("pNet"); }
+  if (r.error || !r.data) return showProblem("pNet");
+  if (r.data.error === "not_found") return showProblem("pNotFound");
+  if (r.data.error === "expired") return showProblem("pExpired");
+  data = r.data;
+  document.getElementById("loading").classList.add("hidden");
+  if (data.status !== "pending") { render(); return showProblem("pSigned", data.signed_at); }
+  document.getElementById("sheet").classList.remove("hidden");
+  render();
+  setupPad();
+}
+
+// --- signature pad
+var pad, ctx, drawn = false;
+function setupPad() {
+  pad = document.getElementById("pad"); ctx = pad.getContext("2d");
+  function size() {
+    var r = pad.getBoundingClientRect(), dpr = window.devicePixelRatio || 1;
+    pad.width = Math.round(r.width * dpr); pad.height = Math.round(r.height * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.lineWidth = 2.2; ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.strokeStyle = "#111";
+    drawn = false;
+  }
+  size(); window.addEventListener("resize", function () { if (!drawn) size(); });
+  var down = false;
+  function pos(e) { var r = pad.getBoundingClientRect(); return {x: e.clientX - r.left, y: e.clientY - r.top}; }
+  pad.addEventListener("pointerdown", function (e) { down = true; pad.setPointerCapture(e.pointerId); var p = pos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); e.preventDefault(); });
+  pad.addEventListener("pointermove", function (e) { if (!down) return; var p = pos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); drawn = true; e.preventDefault(); });
+  ["pointerup", "pointercancel", "pointerleave"].forEach(function (ev) { pad.addEventListener(ev, function () { down = false; }); });
+  document.getElementById("clear").addEventListener("click", function () { ctx.clearRect(0, 0, pad.width, pad.height); drawn = false; });
+}
+
+document.querySelectorAll('input[name=resp]').forEach(function (r) {
+  r.addEventListener("change", function () {
+    var bad = r.value === "disputed" && r.checked;
+    document.getElementById("err").textContent = "";
+    document.getElementById("noteWrap").classList.toggle("hidden", !bad);
+    document.getElementById("c-ok").classList.toggle("on", r.value === "confirmed" && r.checked);
+    document.getElementById("c-bad").classList.toggle("on", bad);
+  });
+});
+document.querySelectorAll(".lang button").forEach(function (b) {
+  b.addEventListener("click", function () { lang = b.dataset.lang; document.getElementById("err").textContent = ""; applyLang(); });
+});
+
+document.getElementById("form").addEventListener("submit", async function (e) {
+  e.preventDefault();
+  var err = document.getElementById("err"); err.textContent = "";
+  var sel = document.querySelector('input[name=resp]:checked');
+  var note = document.getElementById("note").value.trim(), name = document.getElementById("name").value.trim();
+  if (!sel) return (err.textContent = t("eChoose"));
+  if (sel.value === "disputed" && note.length < 3) return (err.textContent = t("eNote"));
+  if (name.length < 3) return (err.textContent = t("eName"));
+  if (!drawn) return (err.textContent = t("eSig"));
+  if (!document.getElementById("consent").checked) return (err.textContent = t("eConsent"));
+  var btn = document.getElementById("submit"); btn.disabled = true;
+  // record exactly what the employee agreed to, in the language they saw
+  var consent = [t("intro"), sel.value === "confirmed" ? t("attest") : t("dispute"), t("consent")].join("\n\n");
+  var r;
+  try {
+    r = await sb.rpc("timecard_signoff_submit", {
+      p_token: token, p_response: sel.value, p_typed_name: name, p_signature_png: pad.toDataURL("image/png"),
+      p_note: sel.value === "disputed" ? note : null, p_consent: consent, p_language: lang,
+      p_user_agent: navigator.userAgent.slice(0, 400)
+    });
+  } catch (x) { r = {error: x}; }
+  btn.disabled = false;
+  if (r.error || !r.data) return (err.textContent = t("eSave"));
+  if (r.data.error === "already_signed") { document.getElementById("sheet").classList.add("hidden"); return showProblem("pSigned", new Date().toISOString()); }
+  if (r.data.error === "expired") { document.getElementById("sheet").classList.add("hidden"); return showProblem("pExpired"); }
+  if (r.data.error) return (err.textContent = t("eSave"));
+  document.getElementById("sheet").classList.add("hidden");
+  document.getElementById("done").classList.remove("hidden");
+  document.getElementById("doneMsg").textContent = t(r.data.status === "confirmed" ? "doneOk" : "doneBad", {d: fmtStamp(r.data.signed_at)});
+  window.scrollTo(0, 0);
+});
+
+load();
+</script>
+</body>
+</html>
